@@ -59,8 +59,10 @@ small{display:block;margin-top:12px;color:var(--mute);font-size:13px}
 
   <div class="row" id="presets"></div>
   <div class="row"><button id="rotL">⟲ 45°</button><button id="rotR">⟳ 45°</button><button id="mechView">Ver mecanismo</button></div>
+  <label for="cover">Capa das engrenagens (afastar) <output id="coverOut">0 mm · fechada</output></label>
+  <input id="cover" type="range" min="0" max="300" step="5" value="0">
   <div class="row"><button id="coverBtn">Afastar a capa das engrenagens</button></div>
-  <div class="row"><button id="motor">▲▼ Demonstrar motor</button></div>
+  <div class="row"><button id="motor">▲▼ Demonstrar motor da grade (180°)</button></div>
 
   <label class="check" for="mat"><input id="mat" type="checkbox" checked> Mostrar colchão</label>
   <label class="check" for="cols"><input id="cols" type="checkbox" checked> Cores por peça (cama em cinza, grade em inox)</label>
@@ -342,7 +344,7 @@ const PARTS = {
   support: ['Suporte do lado da cabeceira (orelha + flange)', 'Support côté tête (oreille + patte)', '#e75480'],
   palier: ['Tubos soldados Ø42 × 2 × 25 mm', 'Fourreaux soudés Ø 42 × 2 × 25 mm', '#b5179e'],
   nylon: ['Buchas de nylon Ø33 × Ø38 × 25 mm', 'Bagues nylon Ø 33 × Ø 38 × 25 mm', '#ffffff'],
-  capot: ['Capa de proteção das engrenagens (50 mm)', 'Carter de protection des engrenages (50 mm)', '#ffb703'],
+  capot: ['Capa de proteção das engrenagens (36,5 mm, folga 5 mm)', 'Carter de protection des engrenages (36,5 mm, jeu 5 mm)', '#ffb703'],
   platine: ['Chapa base do mecanismo', 'Platine du mécanisme', '#9acd32'],
   p1: ['Pinhão ① barreira 15 dentes', 'Pignon ① barrière, 15 dents', '#ff3b30'],
   p2: ['Pinhão ② desvio 9 dentes', 'Pignon ② renvoi, 9 dents', '#0b6e4f'],
@@ -351,6 +353,7 @@ const PARTS = {
   chaine: ['Corrente ISO 083', 'Chaîne ISO 083', '#d4a017'],
   verin: ['Atuador LINAK 12 V 750 N', 'Vérin LINAK 12 V 750 N', '#444444'],
   axes: ['Eixos, porcas e parafusos', 'Axes, écrous et visserie', '#9e9e9e'],
+  pinos: ['Pinos da capa Ø10 (rosca M6) fixos na chapa base', 'Entretoises du carter Ø 10 (taraudées M6) fixées sur la platine', '#8b4513'],
   matelas: ['Colchão', 'Matelas', '#cfd1d4']
 };
 const colorMats = {};
@@ -641,42 +644,53 @@ function build(W) {
 
     // atuador LINAK 12 V 750 N, curso 100 mm, sobre o ramo inferior
     const yRod = -5.6;
-    const body = box(14, 3, 3.2, M.black, 23, yRod, CZ, mech);
-    box(3, 2.6, 2.6, M.black, 24, yRod - 2.4, CZ, mech);  // caixa do motor
-    const clevis = cyl(0.5, 3.6, M.steel, mech); clevis.rotation.x = Math.PI / 2; clevis.position.set(31, yRod, CZ);
-    box(1.6, 3, 0.4, M.steel, 31, yRod, CZ - 1.8, mech);
-    box(1.6, 3, 0.4, M.steel, 31, yRod, CZ + 1.8, mech);
+    // atuador deitado sobre a chapa base: 30 mm de altura (0,6 → 3,6), mesmo topo que a ponta do eixo/corrente
+    const RZ = 2.1;                                    // linha da haste, 15 mm acima da chapa base
+    const body = box(14, 3.2, 3.0, M.black, 23, yRod, RZ, mech);
+    box(3, 2.6, 2.6, M.black, 24, yRod - 2.4, RZ, mech);  // caixa do motor
+    // garfo traseiro: 2 orelhas soldadas na chapa base, pino paralelo à chapa
+    box(1.6, 0.4, 2.4, M.steel, 31, yRod - 1.8, 1.8, mech);
+    box(1.6, 0.4, 2.4, M.steel, 31, yRod + 1.8, 1.8, mech);
+    const clevis = cyl(0.5, 4.2, M.steel, mech); clevis.position.set(31, yRod, RZ);
     const rod = cyl(0.5, 1, M.steel, mech);
-    const tube = cyl(1.1, 4, M.black, mech); tube.rotation.z = Math.PI / 2; tube.position.set(14, yRod, CZ);
-    const link = box(0.8, 1, 0.8, M.steel, 0, 0, CZ, mech);
+    const tube = cyl(1.1, 4, M.black, mech); tube.rotation.z = Math.PI / 2; tube.position.set(14, yRod, RZ);
+    const link = box(0.8, 1, 1.2, M.steel, 0, 0, (CZ + RZ) / 2, mech);
     const clamp = box(2, 1.2, 1.4, M.metal, 0, 0, CZ, mech);
-    const linak = box(4.6, 2.2, 0.1, M.plastic, 23, yRod + 0.1, CZ + 1.65, mech); // etiqueta
+    const linak = box(4.6, 0.1, 2.0, M.plastic, 23, yRod + 1.65, RZ, mech); // etiqueta na lateral
     mark('verin');
     // base de chapa (6 mm): corte acompanhando a corrente, 20 mm por fora de tudo (pinhões, corrente, atuador, mancal)
     // recorte: onde o colchão (sobra de 30 mm) encostaria, com 3 mm de folga
     const cut = [PIV.z - (W / 2 - 0.5) - 0.3, (H + SURF) - (PIV.y - 16) - 0.3], CT = 0.15;
-    const [outPts, inPts] = mechOutline(SP, chain,
-      [[16, yRod - 1.5, 30, yRod + 1.5], [22.5, yRod - 3.7, 25.5, yRod - 1.1], [30.2, yRod - 1.5, 31.8, yRod + 1.5]],
-      [[4, yRod, 16, yRod, 0.5], [0, 16, 0, 16, 2.1]],
-      [[2, cut], [2 - CT, [cut[0] - CT, cut[1] - CT]]]);
+    const PINS = [[3, 2], [12, 1], [19, -8.4], [29, -8.4], [-1, 11]];
+    const GAP = 0.5;                                   // folga interna da capa: 5 mm de tudo que se move
+    const [outPts, capOut, capIn] = mechOutline(SP, chain,
+      [[16, yRod - 1.6, 30, yRod + 1.75], [22.5, yRod - 3.7, 25.5, yRod - 1.1], [30.2, yRod - 2.1, 31.8, yRod + 2.1],
+       [3.4, yRod, 14.2, -SP[1].r + 0.6]],             // biela + engate em todo o curso
+      [[4, yRod, 16, yRod, 0.5], [12, yRod, 16, yRod, 1.1], [0, 16, 0, 16, 2.1], ...PINS.map(([x, y]) => [x, y, x, y, 0.5])],
+      [[2, null], [GAP + CT, null], [GAP, null]]);   // base: 20 mm por fora · capa: justa, 5 mm por dentro
     const outline = new THREE.Shape(outPts);
     const baseGeo = new THREE.ExtrudeGeometry(outline, { depth: 0.6, bevelEnabled: false });
     const basePl = new THREE.Mesh(baseGeo, M.inox); basePl.castShadow = basePl.receiveShadow = true; basePl.userData.part = 'platine'; mech.add(basePl);
     // CAPA DE PROTEÇÃO das engrenagens: chapa 1,5 mm no mesmo contorno da base, 50 mm de largura (fundo)
     const capot = new THREE.Group(); mech.add(capot);
-    const CAP = 5.0;                                   // 50 mm medidos da frente da chapa base
-    const wallShape = new THREE.Shape(outPts); wallShape.holes.push(new THREE.Path([...inPts].reverse()));
+    const CAP = 3.65;                                  // 36,5 mm: 5 mm acima do topo da corrente/eixo/atuador (31 mm da chapa base)
+    const wallShape = new THREE.Shape(capOut); wallShape.holes.push(new THREE.Path([...capIn].reverse()));
     const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: CAP - CT, bevelEnabled: false }), M.inox);
     wall.position.z = 0.6; wall.castShadow = true; wall.userData.part = 'capot'; capot.add(wall);
-    const face = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(outPts), { depth: CT, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.08, bevelSegments: 2 }), M.inox);
+    const face = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(capOut), { depth: CT, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.08, bevelSegments: 2 }), M.inox);
     face.position.z = 0.6 + CAP - CT; face.castShadow = true; face.userData.part = 'capot'; capot.add(face);
-    const capScrew = new THREE.Mesh(lathe(filletPts([[0, 0], [0.6, 0], [0.6, 0.12, 0.1], [0, 0.3]]), 24), M.steel); capScrew.rotation.x = Math.PI / 2;
-    for (const [x, y] of [[3, 2], [12, 1], [19, -8.4], [29, -8.4], [-1, 11]]) {          // fixada nos mesmos 5 pontos
-      const sc = capScrew.clone(); sc.position.set(x, y, 0.6 + CAP); sc.userData.part = 'capot'; capot.add(sc);
-      const st = cyl(0.45, CAP - CT, M.steel, capot); st.rotation.x = Math.PI / 2; st.position.set(x, y, 0.6 + (CAP - CT) / 2); st.userData.part = 'capot';
+    // pinos (espaçadores Ø10, rosca interna M6) FIXOS na chapa base; a capa é presa por fora com parafusos M6
+    const capScrew = new THREE.Mesh(lathe(filletPts([[0, 0], [0.525, 0], [0.525, 0.12, 0.1], [0, 0.33]]), 24), M.steel); capScrew.rotation.x = Math.PI / 2;
+    for (const [x, y] of PINS) {
+      const st = cyl(0.5, CAP - CT, M.steel, mech); st.rotation.x = Math.PI / 2; st.position.set(x, y, 0.6 + (CAP - CT) / 2); st.userData.part = 'pinos';
+      const th = cyl(0.3, 0.02, M.black, mech); th.rotation.x = Math.PI / 2; th.position.set(x, y, 0.6 + CAP - CT + 0.005); th.userData.part = 'pinos'; // furo roscado M6
+      // parafuso M6 cabeça abaulada (ISO 7380) por fora: sai junto com a capa
+      const sc = capScrew.clone(); sc.position.set(x, y, 0.6 + CAP); sc.userData.part = 'axes'; capot.add(sc);
+      const hx = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 6), M.black); hx.rotation.x = Math.PI / 2; hx.position.set(x, y, 0.6 + CAP + 0.31); hx.userData.part = 'axes'; capot.add(hx);
+      const sh = cyl(0.3, 1.2, M.steel, capot); sh.rotation.x = Math.PI / 2; sh.position.set(x, y, 0.6 + CAP - 0.6); sh.userData.part = 'axes';
     }
     parts.capot = capot;
-    parts.mech = { SP, chain, rollers, platesIn, pins, rod, link, clamp, yRod, CZ, NL };
+    parts.mech = { SP, chain, rollers, platesIn, pins, rod, link, clamp, yRod, CZ, RZ, NL };
   }
 
   // colchão
@@ -799,7 +813,7 @@ function mechOutline(SP, chain, rects, segs, levels) {   // levels: [[afastament
   const f = (x, y) => {
     if (inside(x, y)) return -5;
     let d = Infinity;
-    for (let i = 1; i < poly.length; i += 1) d = Math.min(d, distSeg(x, y, ...poly[i - 1], ...poly[i]) - 0.48);
+    for (let i = 1; i < poly.length; i += 1) d = Math.min(d, distSeg(x, y, ...poly[i - 1], ...poly[i]) - 0.56)  // placas da corrente: raio 5,5 mm;
     for (const s of SP) d = Math.min(d, Math.hypot(x - s.c[0], y - s.c[1]) - s.ro);
     for (const [x0, y0, x1, y1] of rects) d = Math.min(d, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) - (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? 1 : 0));
     for (const [ax, ay, bx, by, r] of segs) d = Math.min(d, distSeg(x, y, ax, ay, bx, by) - r);
@@ -869,8 +883,8 @@ function poseMech() {
   // engate no ramo inferior: X = 40 mm (12 h, atuador estendido) → ≈ 136 mm (6 h, recolhido)
   const xe = 4 + travel, yc = -M_.SP[1].r;
   M_.clamp.position.set(xe, yc, M_.CZ);
-  M_.link.position.set(xe, (yc + M_.yRod) / 2, M_.CZ); M_.link.scale.y = Math.abs(yc - M_.yRod);
-  rodBetween(M_.rod, new THREE.Vector3(xe, M_.yRod, M_.CZ), new THREE.Vector3(16, M_.yRod, M_.CZ));
+  M_.link.position.set(xe, (yc + M_.yRod) / 2, (M_.CZ + M_.RZ) / 2); M_.link.scale.y = Math.abs(yc - M_.yRod);
+  rodBetween(M_.rod, new THREE.Vector3(xe, M_.yRod, M_.RZ), new THREE.Vector3(16, M_.yRod, M_.RZ));
   // folga até o chão (ponto mais baixo da grade)
   const pivotY = parts.PIV.y + bed.position.y;
   const low = pivotY + Math.min(-1.65, parts.guardYt * Math.cos(th) - 1.65);
@@ -932,20 +946,28 @@ function setTarget(h, l, z = state.lift) {
   document.querySelectorAll('#presets button').forEach(b => { const p = PRESETS[b.dataset.i]; b.classList.toggle('on', p[1] === h && p[2] === l && p[3] === z); });
   save();
 }
-$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { demo = false; const p = PRESETS[b.dataset.i]; setTarget(p[1], p[2], p[3]); } });
-$('head').addEventListener('input', e => { demo = false; setTarget(+e.target.value, state.legs); });
-$('legs').addEventListener('input', e => { demo = false; setTarget(state.head, +e.target.value); });
-$('lift').addEventListener('input', e => { demo = false; setTarget(state.head, state.legs, +e.target.value); });
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const p = PRESETS[b.dataset.i]; setTarget(p[1], p[2], p[3]); } });
+$('head').addEventListener('input', e => { setTarget(+e.target.value, state.legs); });
+$('legs').addEventListener('input', e => { setTarget(state.head, +e.target.value); });
+$('lift').addEventListener('input', e => { setTarget(state.head, state.legs, +e.target.value); });
 function setGuard(g) {
   state.guard = g; $('guard').value = g;
   const h = g < 45 ? '12 h' : g < 135 ? '9 h' : '6 h';
   $('guardOut').textContent = `${g}° · ${h}`;
   save();
 }
-$('guard').addEventListener('input', e => setGuard(+e.target.value));
-$('gUp').addEventListener('click', () => setGuard(0));
-$('gDown').addEventListener('click', () => setGuard(180));
-function setCover(v) { state.cover = v; $('coverBtn').textContent = v ? 'Fechar a capa das engrenagens' : 'Afastar a capa das engrenagens'; $('coverBtn').classList.toggle('on', !!v); save(); }
+const stopDemo = () => { demo = false; $('motor').classList.remove('on'); };
+$('guard').addEventListener('input', e => { stopDemo(); setGuard(+e.target.value); });
+$('gUp').addEventListener('click', () => { stopDemo(); setGuard(0); });
+$('gDown').addEventListener('click', () => { stopDemo(); setGuard(180); });
+function setCover(v) {
+  state.cover = v; const mm = Math.round(v * 300);
+  $('cover').value = mm;
+  $('coverOut').textContent = mm ? `${mm} mm · aberta` : '0 mm · fechada';
+  $('coverBtn').textContent = v ? 'Fechar a capa das engrenagens' : 'Afastar a capa das engrenagens';
+  $('coverBtn').classList.toggle('on', !!v); save();
+}
+$('cover').addEventListener('input', e => { setCover(+e.target.value / 300); cur.cover = state.cover; pose(); });  // deslizante: acompanha o dedo
 $('coverBtn').addEventListener('click', () => setCover(state.cover ? 0 : 1));
 $('mechView').addEventListener('click', () => { controls.target.set(122, 32, 32); camera.position.set(215, 55, 95); });
 $('cols').addEventListener('change', e => { state.colors = e.target.checked; applyColors(); save(); });
@@ -958,8 +980,8 @@ function spin(deg) {
 $('rotL').addEventListener('click', () => spin(45));
 $('rotR').addEventListener('click', () => spin(-45));
 
-let demo = false, demoStep = 0;
-$('motor').addEventListener('click', () => { demo = !demo; demoStep = 0; $('motor').classList.toggle('on', demo); if (demo) setTarget(...PRESETS[1].slice(1)); });
+let demo = false, demoWait = 0;                  // demonstração: grade sobe e desce 180° sem parar
+$('motor').addEventListener('click', () => { demo = !demo; demoWait = 0; $('motor').classList.toggle('on', demo); if (demo) setGuard(state.guard < 90 ? 180 : 0); });
 
 function save() { window.claude?.hot?.snapshot?.(() => ({ ...state })); }
 
@@ -980,7 +1002,7 @@ function tick(now) {
     if (Math.abs(d) > 0.01) { cur[k] += Math.sign(d) * Math.min(Math.abs(d), SPEED[k] * dt); moved = true; }
   }
   if (moved) pose();
-  else if (demo) { demoStep = (demoStep + 1) % PRESETS.length; const p = PRESETS[(demoStep + 1) % PRESETS.length]; setTarget(p[1], p[2], p[3]); }
+  else if (demo && (demoWait += dt) > 1.2) { demoWait = 0; setGuard(state.guard < 90 ? 180 : 0); }   // pausa 1,2 s em cada ponta
   controls.update();
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
