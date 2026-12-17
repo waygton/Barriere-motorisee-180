@@ -18,6 +18,7 @@ c = canvas.Canvas(OUT, pagesize=(A3[0] * mm, A3[1] * mm))
 c.setTitle('Barrière motorisée 180° — plans de fabrication'); c.setAuthor('')
 PAGES = []          # (fonction, format)
 NSHEETS = [0]
+TOTAL = [0]
 
 # ---------------------------------------------------------------- primitives (coordonnées papier en mm)
 def lw(w): c.setLineWidth(w * mm)
@@ -145,7 +146,7 @@ def frame(fmt, titre, plan, echelle, matiere='—', traitement='—', masse='—
     if qte: text(x0 + 178, y0 + 11.5, 'Qté: ' + qte, 3.0, 'r', bold=True)
     L(x0 + 130, y0, x0 + 130, y0 + 8, THIN); L(x0 + 168, y0, x0 + 168, y0 + 8, THIN)
     text(x0 + 91, y0 + 2.5, 'Echelle:  ' + echelle, 2.0, 'l')
-    text(x0 + 131, y0 + 2.5, 'FEUILLE %d sur 7' % (NSHEETS[0] + 1), 1.6, 'l')
+    text(x0 + 131, y0 + 2.5, 'FEUILLE %d sur %d' % (NSHEETS[0] + 1, TOTAL[0]), 1.6, 'l')
     text(x0 + 174, y0 + 2.5, 'A3' if W > 300 else 'A4', 2.6)
     # mentions générales
     text(12, 12.5, 'Cotes en mm — tolérances générales ISO 2768-m — arêtes cassées 0,5 × 45° — ne pas mesurer sur le plan', 1.7, 'l')
@@ -220,147 +221,271 @@ def plan01():
     ], 2.1, 'PRINCIPE / MONTAGE')
     endpage()
 
-# =========================================================================== PLAN 02 — PLATINE
-def plan02():
-    W, H = A3; s = 0.5
-    frame(A3, 'Platine du mécanisme', 'BM-02', '1:2', 'Acier S235 ép. 6 (ou inox)', 'Peinture / brut', '≈ 4,4 kg', '1')
-    V = View(120, 128, s)         # origine = centre pignon 3
-    segs = belt_draw(V, PLATINE)
-    # trous
-    holes = [((0, 160), 21.25, 'Ø42,5 (fourreau soudé, rep. 5)'), ((0, 0), 5, 'Ø10 H7 (axe soudé)'), ((10, 65), 5, 'Ø10 H7 (axe soudé)')]
-    for (x, y), r, _ in holes: circ(*V(x, y), r * s); centre(*V(x, y), r * s)
-    for (x, y) in PINS: circ(*V(x, y), 3.25 * s); centre(*V(x, y), 3.25 * s, 1.5)
-    # rainure tendeur 24 × 10,5
-    sx, sy, sl, sw = 184, 0, 24, 10.5
-    a, b = V(sx - sl / 2 + sw / 2, sy), V(sx + sl / 2 - sw / 2, sy)
-    rr = sw / 2 * s
+# ---------------------------------------------------------------- outils contour / tableaux / gabarit
+def contour_info(Cs):
+    pts, segs = belt(Cs, 0.005)
+    arcs = [s_ for s_ in segs if s_['t'] == 'arc']
+    P = []
+    for a in arcs: P += [a['p0'], a['p1']]
+    return pts, segs, arcs, P
+def f1(v): return ('%.1f' % v).replace('.', ',').replace(',0', '') if abs(v - round(v)) > 0.04 else '%d' % round(v)
+def table(tx, ty, heads, rows, cw, rh=4.6, size=1.75, title=None):
+    if title: text(tx, ty + 2.2, title, 2.4, 'l', bold=True)
+    n = len(rows) + 1
+    lw(0.35); c.rect(tx * mm, (ty - rh * n) * mm, sum(cw) * mm, (rh * n) * mm)
+    xs = [tx]
+    for w_ in cw: xs.append(xs[-1] + w_)
+    for xx in xs[1:-1]: L(xx, ty, xx, ty - rh * n, THIN)
+    for i in range(1, n): L(tx, ty - rh * i, tx + sum(cw), ty - rh * i, THIN if i > 1 else 0.35)
+    for j, h in enumerate(heads): text((xs[j] + xs[j + 1]) / 2, ty - rh + 1.4, h, size, bold=True)
+    for i, row in enumerate(rows):
+        for j, v in enumerate(row): text((xs[j] + xs[j + 1]) / 2, ty - rh * (i + 2) + 1.4, v, size)
+    return ty - rh * n
+def point_labels(V, P, ctr, size=2.0, s=0.5):
+    for k, (x, y) in enumerate(P):
+        px, py = V(x, y); c.setFillColor(RED); c.circle(px * mm, py * mm, 0.55 * mm, stroke=0, fill=1); c.setFillColor(black)
+        ux, uy = x - ctr[0], y - ctr[1]; n_ = math.hypot(ux, uy) or 1
+        text(px + ux / n_ * 4.2, py + uy / n_ * 4.2 - 0.8, 'P%d' % (k + 1), size, col=RED, bold=True)
+def ordinates(V, xs, ys, ymin, xmin, gap=12):
+    by = V(0, ymin)[1] - gap; bx = V(xmin, 0)[0] - gap
+    for x, yf in xs:
+        px, py = V(x, yf); L(px, py - 1, px, by, THIN); L(px - 0.8, by, px + 0.8, by, THIN)
+        text(px + 0.7, by - 1.2, f1(x), 1.8, 'r', rot=90)
+    for xf, y in ys:
+        px, py = V(xf, y); L(px - 1, py, bx, py, THIN); L(bx, py - 0.8, bx, py + 0.8, THIN)
+        text(bx - 1.2, py - 0.7, f1(y), 1.8, 'r')
+    text(V(0, 0)[0], by - 12, 'cotes X depuis O', 1.6); text(bx - 6, V(0, ymin)[1] - 4, 'cotes Y depuis O', 1.6, 'r')
+def elem_rows(arcs, P):
+    rows = []; n = len(arcs)
+    for i, a in enumerate(arcs):
+        k0, k1 = 2 * i + 1, 2 * i + 2
+        sw = abs(math.degrees(a['sweep'])); Larc = abs(a['sweep']) * a['r']
+        rows.append(('A%d' % (i + 1), 'arc %s' % ('creux' if a['sweep'] < 0 else 'convexe'), 'P%d → P%d' % (k0, k1),
+                     '%s ; %s' % (f1(a['c'][0]), f1(a['c'][1])), 'R%s' % f1(a['r']), f1(Larc), '%s°' % f1(sw)))
+        q0 = P[k1 - 1]; q1 = P[(k1) % len(P)]
+        Ll = math.hypot(q1[0] - q0[0], q1[1] - q0[1]); ang = math.degrees(math.atan2(q1[1] - q0[1], q1[0] - q0[0]))
+        rows.append(('D%d' % (i + 1), 'droite', 'P%d → P%d' % (k1, (k1 % len(P)) + 1), '—', '—', f1(Ll), '%s°' % f1(ang)))
+    return rows
+
+GAB = dict(W=281, H=180, ov=12)
+def gab_tiles(bounds):
+    xmin, ymin, xmax, ymax = bounds; m = 6
+    Wr, Hr = xmax - xmin + 2 * m, ymax - ymin + 2 * m
+    nx = max(1, math.ceil((Wr - GAB['ov']) / (GAB['W'] - GAB['ov']))); ny = max(1, math.ceil((Hr - GAB['ov']) / (GAB['H'] - GAB['ov'])))
+    return xmin - m, ymin - m, nx, ny
+def gabarit(Cs, holes, slot, title, plan, P, ctr, dash_outline=None):
+    pts, _, _, _ = contour_info(Cs)
+    xs_ = [p[0] for p in pts]; ys_ = [p[1] for p in pts]
+    x0r, y0r, nx, ny = gab_tiles((min(xs_), min(ys_), max(xs_), max(ys_)))
+    for j in range(ny - 1, -1, -1):
+        for i in range(nx):
+            c.setPageSize((297 * mm, 210 * mm))
+            rx = x0r + i * (GAB['W'] - GAB['ov']); ry = y0r + j * (GAB['H'] - GAB['ov'])
+            V = lambda x, y, rx=rx, ry=ry: (8 + x - rx, 22 + y - ry)
+            c.saveState(); p_ = c.beginPath(); p_.rect(8 * mm, 22 * mm, GAB['W'] * mm, GAB['H'] * mm); c.clipPath(p_, stroke=0, fill=0)
+            # grille 50 mm
+            c.setStrokeColor(Color(.75, .75, .75)); lw(0.12)
+            for gx in range(int(rx // 50) * 50, int(rx + GAB['W']) + 50, 50):
+                L(*V(gx, ry - 5), *V(gx, ry + GAB['H'] + 5), 0.12)
+                for gy in range(int(ry // 50) * 50, int(ry + GAB['H']) + 50, 50): text(V(gx, gy)[0] + 1, V(gx, gy)[1] + 1, '%d;%d' % (gx, gy), 1.5, 'l', col=Color(.55, .55, .55))
+            for gy in range(int(ry // 50) * 50, int(ry + GAB['H']) + 50, 50): L(*V(rx - 5, gy), *V(rx + GAB['W'] + 5, gy), 0.12)
+            c.setStrokeColor(black)
+            poly([V(*q) for q in pts], 0.35)
+            if dash_outline:
+                dp, _ = belt(dash_outline, 0.01); poly([V(*q) for q in dp], THIN, dash=[3, 1, 0.6, 1])
+            for (hx, hy, hr) in holes:
+                circ(*V(hx, hy), hr, 0.3); L(V(hx, hy)[0] - hr - 3, V(hx, hy)[1], V(hx, hy)[0] + hr + 3, V(hx, hy)[1], THIN); L(V(hx, hy)[0], V(hx, hy)[1] - hr - 3, V(hx, hy)[0], V(hx, hy)[1] + hr + 3, THIN)
+            if slot:
+                sx, sy, sl, sw = slot; r_ = sw / 2
+                a, b = V(sx - sl / 2 + r_, sy), V(sx + sl / 2 - r_, sy)
+                lw(0.3); p2 = c.beginPath(); p2.moveTo(a[0] * mm, (a[1] + r_) * mm); p2.lineTo(b[0] * mm, (b[1] + r_) * mm)
+                p2.arcTo((b[0] - r_) * mm, (b[1] - r_) * mm, (b[0] + r_) * mm, (b[1] + r_) * mm, 90, -180); p2.lineTo(a[0] * mm, (a[1] - r_) * mm)
+                p2.arcTo((a[0] - r_) * mm, (a[1] - r_) * mm, (a[0] + r_) * mm, (a[1] + r_) * mm, 270, -180); c.drawPath(p2, stroke=1, fill=0)
+            point_labels(V, P, ctr, 2.2)
+            text(*V(-3, -5), '0 ; 0 (coin de la tôle)', 2.4, 'r', bold=True)
+            c.restoreState()
+            # zones de recouvrement
+            lw(THIN); c.setDash([2 * mm, 1.5 * mm])
+            if i > 0: L(8 + GAB['ov'], 22, 8 + GAB['ov'], 22 + GAB['H'], THIN)
+            if j > 0: L(8, 22 + GAB['ov'], 8 + GAB['W'], 22 + GAB['ov'], THIN)
+            c.setDash([])
+            lw(0.3); c.rect(8 * mm, 22 * mm, GAB['W'] * mm, GAB['H'] * mm)
+            tag = '%s%d' % ('ABCDEF'[ny - 1 - j], i + 1)
+            text(12, 15.5, 'GABARIT 1:1 — %s — %s — feuille %s  (%d × %d feuilles: lignes A, B… de haut en bas, colonnes 1, 2… de gauche à droite)' % (plan, title, tag, ny, nx), 2.2, 'l', bold=True)
+            text(12, 11.5, 'Imprimer en TAILLE RÉELLE (100 %, sans "ajuster à la page"). Contrôler la règle de 100 mm. Coller les feuilles en superposant la grille 50 mm (recouvrement 12 mm, trait tireté).', 1.9, 'l')
+            text(12, 8, 'Coller sur la tôle, pointer les centres des trous, découper au trait fort. Grille: X;Y en mm depuis le coin bas-gauche de la tôle rectangulaire.', 1.9, 'l')
+            L(240, 17, 340 - 50, 17, 0.4)
+            for k in range(11): L(240 + k * 5, 17, 240 + k * 5, 18.5 if k % 2 else 19.5, 0.25)
+            text(265, 20.5, '100 mm', 1.8)
+            text(290 - 2, 15.5, tag, 6, 'r', bold=True)
+            NSHEETS[0] += 1; c.showPage()
+
+# =========================================================================== PLAN 02 / 03 — traçage depuis le coin d'une tôle rectangulaire
+def shiftC(Cs, ox, oy): return [dict(c=(q['c'][0] + ox, q['c'][1] + oy), r=q['r'], d=q['d']) for q in Cs]
+PO = (56, 113)    # platine: coin bas-gauche de la tôle brute 394 × 329
+CO = (43, 100)    # carter : coin bas-gauche de la tôle brute 373 × 303
+PLs = shiftC(PLATINE, *PO); CAs = shiftC(CARTER, *CO); CAonPL = shiftC(CARTER, *PO)
+PL_HOLES = [(0 + PO[0], 160 + PO[1], 21.25, 'Ø42,5', 'fourreau Ø42 traversant, soudé'), (0 + PO[0], 0 + PO[1], 5, 'Ø10 H7', 'axe pignon 12 dents'),
+            (10 + PO[0], 65 + PO[1], 5, 'Ø10 H7', 'axe pignon 9 dents')] + [(x + PO[0], y + PO[1], 3.25, 'Ø6,5', 'vis M6 + entretoise') for x, y in PINS]
+PL_SLOT = (184 + PO[0], 0 + PO[1], 24, 10.5)
+CA_HOLES = [(x + CO[0], y + CO[1], 3.25, 'Ø6,5', 'vis M6 × 12 ISO 7380') for x, y in PINS]
+CTRp = (186, 143); CTRc = (173, 130)
+def slot_draw(V, s, sx, sy, sl, sw):
+    a, b = V(sx - sl / 2 + sw / 2, sy), V(sx + sl / 2 - sw / 2, sy); rr = sw / 2 * s
     lw(THICK); p = c.beginPath()
     p.moveTo(a[0] * mm, (a[1] + rr) * mm); p.lineTo(b[0] * mm, (b[1] + rr) * mm)
     p.arcTo((b[0] - rr) * mm, (b[1] - rr) * mm, (b[0] + rr) * mm, (b[1] + rr) * mm, 90, -180)
     p.lineTo(a[0] * mm, (a[1] - rr) * mm)
     p.arcTo((a[0] - rr) * mm, (a[1] - rr) * mm, (a[0] + rr) * mm, (a[1] + rr) * mm, 270, -180)
-    c.drawPath(p, stroke=1, fill=0); centre(*V(sx, sy), 6.5 * s)
-    # chapes soudées (position, trait mixte fin)
-    for yc in (YROD - 18, YROD + 18):
-        poly([V(302, yc - 2), V(318, yc - 2), V(318, yc + 2), V(302, yc + 2)], THIN, dash=[1.5, 1])
-    leader(*V(318, YROD + 20), *V(345, YROD + 45), '2 chapes soudées (rep. 15), BM-07', 2.2)
-    # contour du carter en trait mixte (repère de montage)
-    pts, _ = belt(CARTER, 0.02); poly([V(*p_) for p_ in pts], THIN, dash=[3, 1, 0.6, 1])
-    leader(*V(-43, 120), *V(-60, 150), 'contour du carter (rep. 2)', 2.0)
-    # axes de référence
-    axis(*V(-70, 0), *V(350, 0)); axis(*V(0, -125), *V(0, 230))
-    text(*V(-8, -8), 'O', 2.6, bold=True)
-    # cotes d'encombrement
-    dimH(*[V(-56, 0)[0], V(338, 0)[0]], V(0, -113)[1], V(0, -113)[1] - 10, '394')
-    dimV(V(0, -113)[1], V(0, 216)[1], V(-56, 0)[0], V(-56, 0)[0] - 16, '329')
+    c.drawPath(p, stroke=1, fill=0)
+def tag(px, py, dx, dy, t, col=black, size=2.1):
+    L(px, py, px + dx, py + dy, THIN); text(px + dx + (1 if dx >= 0 else -1), py + dy - 0.7, t, size, 'l' if dx >= 0 else 'r', bold=True, col=col)
+def trace_sheet(fmt_title, plan, mat, masse, Cs, holes, slot, Wb, Hb, tagdirs, ctr, extra=None, chapes=None):
+    W, H = A3; s = 0.5
+    frame(A3, fmt_title, plan, '1:2', mat, '—', masse, '1')
+    ox, oy = 45, 78
+    V = View(ox, oy, s)
+    pts, segs, arcs, P = contour_info(Cs)
+    # tôle brute (rectangle) en trait fin mixte + coin de référence
+    poly([V(0, 0), V(Wb, 0), V(Wb, Hb), V(0, Hb)], THIN, dash=[6, 1.2, 1, 1.2])
+    c.setFillColor(Color(.2, .4, .9)); c.circle(V(0, 0)[0] * mm, V(0, 0)[1] * mm, 1.3 * mm, stroke=0, fill=1); c.setFillColor(black)
+    text(V(0, 0)[0] - 2, V(0, 0)[1] - 4.5, '0 ; 0', 2.4, 'r', bold=True, col=Color(.2, .4, .9))
+    arrow(V(40, 0)[0], V(0, 0)[1] - 2.5, 0); L(V(0, 0)[0], V(0, 0)[1] - 2.5, V(40, 0)[0], V(0, 0)[1] - 2.5, THIN); text(V(44, 0)[0], V(0, 0)[1] - 3.3, 'X', 2.4, 'l', bold=True)
+    arrow(V(0, 0)[0] - 2.5, V(0, 40)[1], math.pi / 2); L(V(0, 0)[0] - 2.5, V(0, 0)[1], V(0, 0)[0] - 2.5, V(0, 40)[1], THIN); text(V(0, 0)[0] - 3.5, V(0, 44)[1], 'Y', 2.4, 'c', bold=True)
+    poly([V(*q) for q in pts], THICK)
+    if extra: pe, _ = belt(extra, 0.02); poly([V(*q) for q in pe], THIN, dash=[3, 1, 0.6, 1])
+    if chapes:
+        for (x, y) in chapes: poly([V(x - 8, y - 2), V(x + 8, y - 2), V(x + 8, y + 2), V(x - 8, y + 2)], THIN, dash=[1.5, 1])
+    # centres des rayons C1…
+    for k, q in enumerate(Cs):
+        cx_, cy_ = V(*q['c']); L(cx_ - 2.5, cy_, cx_ + 2.5, cy_, THIN); L(cx_, cy_ - 2.5, cx_, cy_ + 2.5, THIN)
+        text(cx_ + 1.2, cy_ + 1.2, 'C%d' % (k + 1), 2.0, 'l', bold=True, col=Color(.2, .4, .9))
     # rayons
-    for cx_, cy_, R_, d_ in [(0, 160, 56, 1), (0, 0, 50, 1), (36, -61, 20, 1), (170, -93, 20, 1), (318, -93, 20, 1), (318, -35, 20, 1), (184, 0, 50, 1), (92, 92, 30, -1)]:
-        ang = {(-0, 160): 2.0, (0, 0): 3.5, (36, -61): 3.9, (170, -93): 3.6, (318, -93): 5.9, (318, -35): -0.25, (184, 0): 1.25, (92, 92): 4.0}[(cx_, cy_)]
-        if d_ > 0: rad(V, cx_, cy_, R_, ang, 'R%d' % R_, 14)
-        else:
-            px, py = V(cx_ + R_ * math.cos(ang), cy_ + R_ * math.sin(ang)); ox, oy = V(cx_, cy_)
-            L(ox, oy, px, py, THIN); arrow(px, py, ang); centre(ox, oy, 1.5, 1.5)
-            leader(ox, oy, ox + 14, oy + 10, 'R30 (centre hors pièce)', arrowhead=False)
-        if d_ > 0: L(*V(cx_ - 3, cy_), *V(cx_ + 3, cy_), THIN); L(*V(cx_, cy_ - 3), *V(cx_, cy_ + 3), THIN)
-    for (x, y), r, t in holes: pass
-    leader(*V(-21.25 * 0.707, 160 + 21.25 * 0.707), *V(-60, 235), 'Ø42,5 — fourreau Ø42 traversant, soudé', 2.1)
-    leader(*V(-3.5, -3.5), *V(-60, -60), 'Ø10 H7 — axe pignon 12 dents (rep. 12)', 2.1)
-    leader(*V(10 - 3.5, 65 - 3.5), *V(-60, 60), 'Ø10 H7 — axe pignon 9 dents (rep. 12)', 2.1)
-    leader(*V(184 + 12, 5), *V(230, 40), 'rainure 24 × 10,5 — tendeur', 2.1)
-    leader(*V(120 - 2.3, 10 - 2.3), *V(60, -40), '5 × Ø6,5 (vis M6 rep. 17 + entretoises rep. 3)', 2.1)
-    # tableau des centres
-    tx, ty = 322, 282
-    rowsT = [('Élément', 'X', 'Y'), ('O = axe pignon 12 dents (rep. 9)', '0', '0'), ('Fourreau / pignon 15 dents', '0', '160'),
-             ('Axe pignon 9 dents', '10', '65'), ('Rainure tendeur (milieu)', '184', '0'),
-             ('Trou Ø6,5 a', '30', '20'), ('Trou Ø6,5 b', '120', '10'), ('Trou Ø6,5 c', '190', '-84'), ('Trou Ø6,5 d', '290', '-84'), ('Trou Ø6,5 e', '-10', '110'),
-             ('Chape (axe vérin, ép. 4, écart. 32)', '310', '-56'),
-             ('Centre R56', '0', '160'), ('Centre R50 (1)', '0', '0'), ('Centre R20 (1)', '36', '-61'), ('Centre R20 (2)', '170', '-93'),
-             ('Centre R20 (3)', '318', '-93'), ('Centre R20 (4)', '318', '-35'), ('Centre R50 (2)', '184', '0'), ('Centre R30 congé (hors pièce)', '92', '92')]
-    cw = [58, 15, 15]; rh = 5.2
-    lw(0.35); c.rect(tx * mm, (ty - rh * len(rowsT)) * mm, sum(cw) * mm, (rh * len(rowsT)) * mm)
-    for i, row in enumerate(rowsT):
-        yy = ty - rh * (i + 1)
-        if i: L(tx, yy + rh, tx + sum(cw), yy + rh, THIN)
-        xx = tx
-        for j, v in enumerate(row):
-            text(xx + (1 if j == 0 else cw[j] / 2), yy + 1.6, v, 1.8 if i else 1.9, 'l' if j == 0 else 'c', bold=(i == 0)); xx += cw[j]
-    L(tx + cw[0], ty, tx + cw[0], ty - rh * len(rowsT), THIN); L(tx + cw[0] + cw[1], ty, tx + cw[0] + cw[1], ty - rh * len(rowsT), THIN)
-    note_block(300, 178, [
-        'Contour = arcs + droites TANGENTES aux arcs (comme une courroie):',
-        'tracer les 7 cercles (centres et rayons du tableau), relier par les',
-        'tangentes extérieures; le R30 est un congé creux (centre hors pièce).',
-        'Coordonnées depuis O = centre de l\'axe du pignon 12 dents (bas gauche).',
-        'Tous les bords à 20 mm minimum de la chaîne, des pignons et du vérin.',
-        'Fixation directe sur la tôle de pied inox (existante): reporter et percer',
-        'dans la tôle les 5 trous Ø6,5, un trou Ø43 pour le fourreau et la',
-        'rainure 24 × 10,5 du tendeur (écrou M10 derrière la tôle).',
-        'Axes Ø10 (rep. 12) emmanchés H7/p6 et soudés côté avant.',
-        'Fourreau Ø42 (rep. 5): dépasse 8 mm derrière et 11 mm devant, soudé.',
-    ], 2.1)
+    for k, a in enumerate(arcs):
+        m_ = a['a0'] + a['sweep'] / 2; px, py = V(a['c'][0] + a['r'] * math.cos(m_), a['c'][1] + a['r'] * math.sin(m_))
+        oxp, oyp = V(*a['c']); L(oxp, oyp, px, py, THIN); arrow(px, py, m_ if a['sweep'] > 0 else m_ + math.pi)
+        tx, ty = px + 5 * math.cos(m_), py + 5 * math.sin(m_)
+        text(tx, ty - 0.8, 'R%s' % f1(a['r']), 2.2, 'c', bold=True)
+    # trous T1…
+    for k, h in enumerate(holes):
+        hx, hy, hr = h[:3]; px, py = V(hx, hy); circ(px, py, hr * s); centre(px, py, hr * s, 1.2)
+        dx, dy = tagdirs[k]; tag(px + (hr * s) * (1 if dx > 0 else -1) * 0.7, py + (hr * s) * (1 if dy > 0 else -1) * 0.7, dx, dy, 'T%d' % (k + 1))
+    if slot:
+        slot_draw(V, s, *slot); px, py = V(slot[0], slot[1]); centre(px, py, 6.5 * s, 1.2); tag(px + 6, py + 2.5, 5, 5, 'T%d' % (len(holes) + 1))
+    point_labels(V, P, ctr, 1.9)
+    # cotes hors tout
+    dimH(V(0, 0)[0], V(Wb, 0)[0], V(0, 0)[1] - 2, V(0, 0)[1] - 11, '%d' % Wb)
+    dimV(V(0, 0)[1], V(0, Hb)[1], V(0, 0)[0] - 4, V(0, 0)[0] - 12, '%d' % Hb)
+    # tableaux à droite
+    tx1, tx2, ty = 256, 336, 278
+    y1 = table(tx1, ty, ['Centre', 'X', 'Y', 'Rayon'], [('C%d' % (k + 1), f1(q['c'][0]), f1(q['c'][1]), 'R%s%s' % (f1(q['r']), ' creux' if q['d'] < 0 else '')) for k, q in enumerate(Cs)],
+               [14, 15, 15, 24], title='1 — CENTRES DES RAYONS')
+    rows = [('T%d' % (k + 1), f1(h[0]), f1(h[1]), h[3]) for k, h in enumerate(holes)]
+    if slot: rows.append(('T%d' % (len(holes) + 1), f1(slot[0]), f1(slot[1]), 'rainure 24×10,5'))
+    y2 = table(tx1, y1 - 8, ['Trou', 'X', 'Y', 'Ø'], rows, [14, 15, 15, 24], title='2 — TROUS (centre)')
+    table(tx2, ty, ['Point', 'X', 'Y'], [('P%d' % (k + 1), f1(x), f1(y)) for k, (x, y) in enumerate(P)], [16, 18, 18], title='3 — POINTS DE RACCORD')
+    return y2, P
+def plan02():
+    yb, P = trace_sheet('Platine du mécanisme', 'BM-02', 'Acier S235 ép. 6 (ou inox)', '≈ 4,4 kg', PLs, PL_HOLES, PL_SLOT, 394, 329,
+                        [(-8, 6), (-9, -6), (-9, 5), (6, 5), (6, 5), (6, 5), (6, 5), (-7, 5)], CTRp, extra=CAonPL,
+                        chapes=[(310 + PO[0], -74 + PO[1]), (310 + PO[0], -38 + PO[1])])
+    note_block(256, yb - 6, [
+        'Mesures en mm depuis le COIN bas-gauche (0;0)',
+        'de la tôle rectangulaire 394 × 329 (trait mixte).',
+        '1. Couper la tôle à 394 × 329, bords d\'équerre.',
+        '2. Pointer les centres C1…C8 (X depuis le bord',
+        '    gauche, Y depuis le bord bas).',
+        '3. Pointer et percer les trous T1…T9; rainure T9:',
+        '    2 trous Ø10,5 à X 233,25 et 246,75, scier entre.',
+        '4. Tracer les rayons au compas depuis C1…C8.',
+        '    C8 = rayon CREUX R30 (centre hors pièce).',
+        '5. Relier les arcs par des droites (points P).',
+        '6. Découper au trait fort, ébavurer.',
+        'Trait mixte fin = contour du carter (BM-03).',
+        'Chapes soudées (trait tireté): voir BM-07.',
+        'Détail des droites/arcs: BM-02/2. Gabarit: BM-02/G.',
+    ], 1.95, 'MÉTHODE')
     endpage()
+def plan02b():
+    frame(A3, 'Platine — droites et arcs', 'BM-02/2', '—', 'Acier S235 ép. 6', '—', '—')
+    pts, segs, arcs, P = contour_info(PLs)
+    table(16, 276, ['Élém.', 'Type', 'De → à', 'Centre X ; Y', 'Rayon', 'Longueur', 'Angle'], elem_rows(arcs, P), [12, 22, 24, 26, 15, 17, 15],
+          title='ÉLÉMENTS DU CONTOUR (mesures depuis le coin 0;0 de la tôle 394 × 329)')
+    note_block(16, 140, [
+        'Arc: "Angle" = ouverture de l\'arc. Droite: "Angle" = inclinaison par rapport au bord bas (X), sens anti-horaire.',
+        '"Longueur" = longueur de l\'arc ou de la droite, pour contrôle au mètre ruban.',
+        'Contrôles: chaque droite touche ses deux arcs sans faire d\'angle (raccord tangent).',
+        'Côtés de la tôle brute: le bas de la platine (de P8 à P9) est sur le bord Y = 0, le haut de l\'arc C1 touche Y = 329,',
+        'le côté gauche de l\'arc C1 touche X = 0 (en P2), le côté droit des arcs C5/C6 touche X = 394.',
+        'Tôle de pied inox existante: reporter et percer en face T4…T8 (Ø6,5), un trou Ø43 pour T1 et la rainure T9.',
+    ], 2.1, 'REMARQUES')
+    V = View(240, 138, 0.4)
+    poly([V(0, 0), V(394, 0), V(394, 329), V(0, 329)], THIN, dash=[6, 1.2, 1, 1.2])
+    poly([V(*q) for q in pts], 0.35); point_labels(V, P, CTRp, 1.7)
+    for a_i, a in enumerate(arcs):
+        m_ = a['a0'] + a['sweep'] / 2; px, py = V(a['c'][0] + a['r'] * math.cos(m_), a['c'][1] + a['r'] * math.sin(m_))
+        text(px - 3.5 * math.cos(m_), py - 3.5 * math.sin(m_) - 0.6, 'A%d' % (a_i + 1), 1.7, bold=True)
+    for i in range(len(P)):
+        q0, q1 = P[(2 * i + 1) % len(P)], P[(2 * i + 2) % len(P)] if i < len(P) // 2 else (None, None)
+    for i in range(len(arcs)):
+        q0, q1 = P[2 * i + 1], P[(2 * i + 2) % len(P)]
+        mx, my = V((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2); text(mx, my + 1, 'D%d' % (i + 1), 1.7, bold=True, col=Color(.2, .4, .9))
+    text(240, 138 + 329 * 0.4 + 5, 'Repérage arcs A, droites D, points P (éch. 1:2,5)', 2.0, 'l', bold=True)
+    endpage()
+def plan03():
+    yb, P = trace_sheet('Carter de protection — face', 'BM-03', 'Inox 1.4301 ép. 1,5', '≈ 1,9 kg', CAs, CA_HOLES, None, 373, 303,
+                        [(-7, 5), (6, 5), (6, 5), (6, 5), (-7, 5)], CTRc)
+    note_block(256, yb - 6, [
+        'Mesures en mm depuis le COIN bas-gauche (0;0)',
+        'de la tôle rectangulaire 373 × 303.',
+        '1. Couper la tôle à 373 × 303, bords d\'équerre.',
+        '2. Pointer les centres C1…C8, puis les trous T1…T5.',
+        '3. Tracer les rayons au compas; C8 = rayon CREUX.',
+        '4. Relier les arcs par des droites (points P).',
+        '5. Découper, ébavurer. Les trous T1…T5 tombent',
+        '    en face des trous T4…T8 de la platine.',
+        'Bande (paroi) et repères de cintrage: BM-03/2.',
+        'Gabarit taille réelle: BM-03/G.',
+    ], 1.95, 'MÉTHODE')
+    endpage()
+def plan03b():
+    frame(A3, 'Carter — droites, arcs, bande', 'BM-03/2', '—', 'Inox 1.4301 ép. 1,5', '—', '—')
+    pts, segs, arcs, P = contour_info(CAs)
+    table(16, 276, ['Élém.', 'Type', 'De → à', 'Centre X ; Y', 'Rayon', 'Longueur', 'Angle'], elem_rows(arcs, P), [12, 22, 24, 26, 15, 17, 15],
+          title='ÉLÉMENTS DU CONTOUR DE LA FACE (depuis le coin 0;0 de la tôle 373 × 303)')
+    mid = [dict(c=q['c'], r=q['r'] - 0.75 * q['d'], d=q['d']) for q in CAs]
+    _, msegs = belt(mid, 0.005)
+    rows = []; cum = 0
+    for k, sg in enumerate(msegs):
+        if sg['t'] == 'arc':
+            Ls = abs(sg['sweep']) * sg['r']; nm = 'A%d cintrer R%s int.' % (k // 2 + 1, f1(sg['r'] - (0.75 if sg['sweep'] > 0 else -0.75)))
+        else:
+            Ls = math.hypot(sg['p1'][0] - sg['p0'][0], sg['p1'][1] - sg['p0'][1]); nm = 'D%d droit' % (k // 2 + 1)
+        rows.append((nm, f1(cum), f1(cum + Ls), f1(Ls))); cum += Ls
+    yb = table(16, 150, ['Zone de la bande', 'de (mm)', 'à (mm)', 'longueur'], rows, [44, 18, 18, 18], rh=4.4, title='BANDE 38,5 × 1,5: repères de cintrage (départ au point P1)')
+    text(16, yb - 5, 'Longueur totale développée L = %s mm (fibre neutre).' % f1(cum), 2.0, 'l', bold=True)
+    note_block(130, 150, [
+        'BANDE (paroi du carter)',
+        '1. Couper une bande 38,5 × %s mm, ép. 1,5.' % f1(cum),
+        '2. Tracer sur la bande les repères du tableau (depuis le bout = point P1).',
+        '3. Cintrer chaque zone A au rayon intérieur indiqué (sur un tube/rouleau de ce rayon); zones D droites.',
+        '4. Le rayon creux (A8) se cintre dans l\'autre sens.',
+        '5. Présenter la bande sous la face, pointer puis souder; joint de la bande au point P1.',
+        '6. Hauteur totale du carter 40 mm (bande 38,5 + face 1,5).',
+    ], 2.1, 'MÉTHODE')
+    V = View(300, 128, 0.27)
+    poly([V(0, 0), V(373, 0), V(373, 303), V(0, 303)], THIN, dash=[6, 1.2, 1, 1.2])
+    poly([V(*q) for q in pts], 0.35); point_labels(V, P, CTRc, 1.7)
+    for a_i, a in enumerate(arcs):
+        m_ = a['a0'] + a['sweep'] / 2; px, py = V(a['c'][0] + a['r'] * math.cos(m_), a['c'][1] + a['r'] * math.sin(m_))
+        text(px - 3 * math.cos(m_), py - 3 * math.sin(m_) - 0.6, 'A%d' % (a_i + 1), 1.6, bold=True)
+    text(285, 128 + 303 * 0.27 + 6, 'Repérage (éch. ≈ 1:4)', 2.0, 'l', bold=True)
+    endpage()
+    return cum
 
-# =========================================================================== PLAN 03 — CARTER
 def perim(Cs, off):
     pts, _ = belt([dict(c=q['c'], r=q['r'] - off * q['d'], d=q['d']) for q in Cs], 0.002)
     return sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1)) + math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1])
-def plan03():
-    W, H = A3; s = 0.5
-    frame(A3, 'Carter de protection', 'BM-03', '1:2', 'Inox 1.4301 ép. 1,5', 'Brossé', '≈ 1,9 kg', '1')
-    V = View(100, 128, s)
-    belt_draw(V, CARTER)
-    for (x, y) in PINS: circ(*V(x, y), 3.25 * s); centre(*V(x, y), 3.25 * s, 1.5)
-    axis(*V(-60, 0), *V(345, 0)); axis(*V(0, -115), *V(0, 220)); text(*V(-8, -8), 'O', 2.6, bold=True)
-    dimH(V(-43, 0)[0], V(330, 0)[0], V(0, -100)[1], V(0, -100)[1] - 10, '373')
-    dimV(V(0, -100)[1], V(0, 203)[1], V(-43, 0)[0], V(-43, 0)[0] - 14, '303')
-    angs = {(0, 160): 2.1, (0, 0): 3.6, (44, -54): 4.1, (175, -84): 3.4, (314, -84): 6.0, (312, -41): 0.7, (184, 0): 1.3}
-    for q in CARTER:
-        (cx_, cy_), R_ = q['c'], q['r']
-        if q['d'] > 0:
-            rad(V, cx_, cy_, R_, angs[(cx_, cy_)], 'R%d' % R_, 14)
-            L(*V(cx_ - 3, cy_), *V(cx_ + 3, cy_), THIN); L(*V(cx_, cy_ - 3), *V(cx_, cy_ + 3), THIN)
-        else:
-            ang = 4.0; px, py = V(cx_ + R_ * math.cos(ang), cy_ + R_ * math.sin(ang)); ox, oy = V(cx_, cy_)
-            L(ox, oy, px, py, THIN); arrow(px, py, ang); centre(ox, oy, 1.5, 1.5)
-            leader(ox, oy, ox + 12, oy + 10, 'R20 (centre hors pièce)', arrowhead=False)
-    leader(*V(120 - 2.3, 10 - 2.3), *V(70, -40), '5 × Ø6,5 (vis M6 × 12 ISO 7380, rep. 18)', 2.1)
-    text(*V(150, 140), 'A — FACE (vue de dehors), ép. 1,5', 3.0, bold=True)
-    # bande développée
-    Lmid = perim(CARTER, 0.75); Lout = perim(CARTER, 0)
-    bx, by, bs = 270, 240, 0.25
-    bl = Lmid * bs; bh = 38.5 * 0.5
-    text(bx, by + bh + 12, 'B — BANDE (paroi), développée, ép. 1,5', 3.0, 'l', bold=True)
-    poly([(bx, by), (bx + bl * 0.45, by), (bx + bl * 0.45, by + bh), (bx, by + bh)], THICK)
-    # coupure
-    L(bx + bl * 0.45 - 3, by - 2, bx + bl * 0.45 + 3, by + bh + 2, THIN)
-    dimV(by, by + bh, bx, bx - 8, '38,5')
-    text(bx + bl * 0.22, by - 7, 'longueur développée (fibre neutre) L = %d mm  (éch. 1:4, coupée)' % round(Lmid), 2.2)
-    note_block(270, 222, [
-        'Bande cintrée en suivant le contour de la face (mêmes centres, rayons',
-        'intérieurs = R − 1,5: R41,5 / R35,5 / R16,5 / R14,5 / R14,5 / R14,5 / R35,5,',
-        'congé creux R21,5). Joint de la bande en bas, sous le vérin.',
-        'Face posée SUR la bande (ép. 1,5): hauteur totale du carter 40 mm.',
-        'Soudure par points ou TIG continu, meulé.',
-        'Le carter vient en appui sur les 5 entretoises (rep. 3, longueur 38,5)',
-        'et sur la platine; jeu de 1 mm entre bande et platine.',
-        'Jeu intérieur ≥ 5 mm avec chaîne, pignons, vérin et entretoises.',
-        'Trous de la face: positions identiques aux trous Ø6,5 de la platine.',
-        'Coordonnées des centres: voir tableau — même origine O que BM-02.',
-    ], 2.1)
-    tx, ty = 300, 160
-    rowsT = [('Centre', 'X', 'Y', 'R')] + [('cercle %d' % (i + 1), str(q['c'][0]), str(q['c'][1]), ('R%d' % q['r']) + (' creux' if q['d'] < 0 else '')) for i, q in enumerate(CARTER)] + \
-            [('trou Ø6,5 %s' % 'abcde'[i], str(p[0]), str(p[1]), '') for i, p in enumerate(PINS)]
-    cw = [30, 15, 15, 20]; rh = 5
-    lw(0.35); c.rect(tx * mm, (ty - rh * len(rowsT)) * mm, sum(cw) * mm, (rh * len(rowsT)) * mm)
-    for i, row in enumerate(rowsT):
-        yy = ty - rh * (i + 1)
-        if i: L(tx, yy + rh, tx + sum(cw), yy + rh, THIN)
-        xx = tx
-        for j, v in enumerate(row): text(xx + cw[j] / 2, yy + 1.5, v, 1.8, bold=(i == 0)); xx += cw[j]
-    xx = tx
-    for w_ in cw[:-1]: xx += w_; L(xx, ty, xx, ty - rh * len(rowsT), THIN)
-    endpage()
-    return Lmid
-
 # =========================================================================== PLAN 04 — BARRIÈRE
 def plan04():
     W, H = A3; s = 0.2
@@ -567,6 +692,14 @@ def plan07():
     text(20, 74.5, '(adapter à l\'œil arrière du vérin LINAK).', 1.9, 'l')
     endpage()
 
-plan01(); plan02(); Lmid = plan03(); plan04(); plan05(); plan06(); plan07()
+def ntiles(Cs):
+    pts, _ = belt(Cs, 0.05); xs_ = [p[0] for p in pts]; ys_ = [p[1] for p in pts]
+    _, _, nx, ny = gab_tiles((min(xs_), min(ys_), max(xs_), max(ys_))); return nx * ny
+TOTAL[0] = 9 + ntiles(PLATINE) + ntiles(CARTER)
+plan01(); plan02(); plan02b()
+gabarit(PLs, [h[:3] for h in PL_HOLES], PL_SLOT, 'Platine ép. 6', 'BM-02/G', contour_info(PLs)[3], CTRp, CAonPL)
+plan03(); Lmid = plan03b()
+gabarit(CAs, [h[:3] for h in CA_HOLES], None, 'Carter face ép. 1,5', 'BM-03/G', contour_info(CAs)[3], CTRc)
+plan04(); plan05(); plan06(); plan07()
 c.save()
 print('ok', OUT, 'bande carter L = %.1f' % Lmid)
