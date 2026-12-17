@@ -105,7 +105,8 @@ const SURF = 4.5;           // topo das ripas acima do eixo
 const MAT_T = 18;           // espessura do colchão
 
 const state = { head: 0, legs: 0, lift: 300, guard: 0, cover: 0, showMat: true, colors: true, width: 89, lang: 'pt' };
-const L = () => state.lang === 'fr' ? 1 : 0;   // índice do idioma: 0 = português, 1 = francês
+const L = () => state.lang === 'fr' ? 1 : 0;
+const EXPORT = {};                                // geometria exata para gerar os DXF (?render=1&dxf=1)   // índice do idioma: 0 = português, 1 = francês
 const cur = { head: 0, legs: 0, lift: 300, guard: 0, cover: 0 };
 
 // ---------- cena ----------
@@ -362,13 +363,14 @@ const PARTS = {
   support: ['Suporte do lado da cabeceira (orelha + flange)', 'Support côté tête (oreille + patte)', '#e75480'],
   palier: ['Tubos soldados Ø42 × 2 × 25 mm', 'Fourreaux soudés Ø 42 × 2 × 25 mm', '#b5179e'],
   nylon: ['Buchas de nylon Ø33 × Ø38 × 25 mm', 'Bagues nylon Ø 33 × Ø 38 × 25 mm', '#ffffff'],
-  capot: ['Capa de proteção das engrenagens (36,5 mm, folga 5 mm)', 'Carter de protection des engrenages (36,5 mm, jeu 5 mm)', '#ffb703'],
+  capot: ['Capa de proteção das engrenagens (40 mm, folga ≥ 5 mm)', 'Carter de protection des engrenages (40 mm, jeu ≥ 5 mm)', '#ffb703'],
   platine: ['Chapa base do mecanismo', 'Platine du mécanisme', '#9acd32'],
-  p1: ['Pinhão ① barreira 15 dentes', 'Pignon ① barrière, 15 dents', '#ff3b30'],
-  p2: ['Pinhão ② desvio 9 dentes', 'Pignon ② renvoi, 9 dents', '#0b6e4f'],
-  p3: ['Pinhão ③ retorno 12 dentes', 'Pignon ③ retour, 12 dents', '#00bcd4'],
-  p4: ['Pinhão ④ esticador 12 dentes', 'Pignon ④ tendeur, 12 dents', '#1f3a93'],
-  chaine: ['Corrente ISO 083', 'Chaîne ISO 083', '#d4a017'],
+  p1: ['Pinhão ① barreira 15 dentes (Kramp SE1231615, cubo torneado Ø29 dentro do tubo)', 'Pignon ① barrière, 15 dents (Kramp SE1231615, moyeu tourné Ø 29 dans le tube)', '#ff3b30'],
+  p2: ['Pinhão ② desvio 9 dentes (Kramp SE1231609)', 'Pignon ② renvoi, 9 dents (Kramp SE1231609)', '#0b6e4f'],
+  p3: ['Pinhão ③ retorno 12 dentes (Kramp SE1231612)', 'Pignon ③ retour, 12 dents (Kramp SE1231612)', '#00bcd4'],
+  p4: ['Pinhão ④ esticador 12 dentes (Kramp SE1231612)', 'Pignon ④ tendeur, 12 dents (Kramp SE1231612)', '#1f3a93'],
+  bronze: ['Buchas de bronze Ø14 × Ø10 (pinhões ② ③ ④, furo Ø14)', 'Bagues bronze Ø 14 × Ø 10 (pignons ② ③ ④, alésage Ø 14)', '#cd7f32'],
+  chaine: ['Corrente ISO 083 (1/2" × 3/16", 68 elos)', 'Chaîne ISO 083 (1/2" × 3/16", 68 maillons)', '#d4a017'],
   verin: ['Atuador LINAK 12 V 750 N', 'Vérin LINAK 12 V 750 N', '#444444'],
   axes: ['Eixos, porcas e parafusos', 'Axes, écrous et visserie', '#9e9e9e'],
   pinos: ['Pinos da capa Ø10 (rosca M6) fixos na chapa base', 'Entretoises du carter Ø 10 (taraudées M6) fixées sur la platine', '#8b4513'],
@@ -539,7 +541,7 @@ function build(W) {
     }
     // eixo = tubo de baixo, prolongado até o pinhão da barreira no mecanismo
     const MECH_X = xFace;                              // base do mecanismo fixada direto na chapa de inox dos pés
-    const shaftEnd = MECH_X + 3.6;                    // passa o pinhão ① (corrente a 20 mm da chapa)
+    const shaftEnd = MECH_X + 2.725;                  // tubo Ø33 termina na face do pinhão ① (CZ 2,95 − dente/2); o cubo torneado entra no tubo
     const sx0 = x0 - 3.4 - SLEEVE.len + 0.2;          // ponta do eixo dentro do tubo tamponado (2 mm antes da tampa)
     const shaft = cyl(r, shaftEnd - sx0, M.steel, bar); shaft.rotation.z = Math.PI / 2; shaft.position.set((sx0 + shaftEnd) / 2, 0, 0);
     
@@ -551,15 +553,17 @@ function build(W) {
       // orelha: gota que abraça o eixo (R 40 mm) e desce afinando até a flange no metalon
       const uC = PIV.z - W / 2, vC = PIV.y, Rr = 4;
       const ear = new THREE.Shape();
-      ear.moveTo(0, top40 - TH - 0.5);
-      ear.lineTo(0, vC + 1.2);
-      ear.quadraticCurveTo(0, vC + Rr, uC - 1.6, vC + Rr - 0.15);
-      ear.absarc(uC, vC, Rr, Math.PI * 0.62, -Math.PI * 0.42, true);
-      ear.quadraticCurveTo(uC + 1.2, vC - Rr - 3, 2.2, top40 - TH - 0.5);
-      ear.lineTo(0, top40 - TH - 0.5);
-      const hole = new THREE.Path(); hole.absarc(uC, vC, r + 0.3, 0, Math.PI * 2, true); ear.holes.push(hole); // passa a bucha de nylon
+      // só retas e um arco R40 (fácil de traçar): base 22 mm, lado direito tangente ao arco, lado esquerdo reto até cruzar o arco
+      const v0 = top40 - TH - 0.5, ub = 2.2, u0 = T;   // u0: a orelha começa na face da flange (6 mm)
+      const phi = Math.atan2(v0 - vC, ub - uC), thT = phi + Math.acos(Rr / Math.hypot(ub - uC, v0 - vC)), thL = Math.acos((u0 - uC) / Rr);
+      ear.moveTo(u0, v0); ear.lineTo(ub, v0);
+      ear.lineTo(uC + Rr * Math.cos(thT), vC + Rr * Math.sin(thT));
+      ear.absarc(uC, vC, Rr, thT, thL, false);
+      ear.lineTo(u0, v0);
+      const hole = new THREE.Path(); hole.absarc(uC, vC, 2.125, 0, Math.PI * 2, true); ear.holes.push(hole); // Ø42,5: o tubo soldado Ø42 atravessa
       const earGeo = new THREE.ExtrudeGeometry(ear, { depth: T, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2, curveSegments: 32 });
       earGeo.rotateY(-Math.PI / 2);                    // forma: x → z, y → y; espessura → −x
+      { const ex = ear.extractPoints(48); EXPORT.ear = { shape: ex.shape.map(v => [v.x, v.y]), v0, ub, u0, thT, thL, Rr, hole: { c: [uC, vC], r: 2.125 }, T, top40, TH, fw: 9, fh: TH + 1, bolts: [-2.6, 2.6] }; }
       const earM = new THREE.Mesh(earGeo, M.inox); earM.position.set(xe + T, 0, W / 2); earM.castShadow = earM.receiveShadow = true; S.add(earM);
       // flange dobrada aparafusada na face do metalon (cantos arredondados)
       const fl = new THREE.Shape(), fw = 9, fh = TH + 1, fr = 1;
@@ -574,6 +578,7 @@ function build(W) {
       const hz = sleeve(true); hz.rotation.z = Math.PI / 2; hz.position.set(xe, vC, PIV.z); S.add(hz);  // tubo soldado na orelha, tamponado na ponta
       // anel de trava arredondado depois da caixa
     }
+    EXPORT.bar = { r, len, R, yt, x0, x1, sx0, shaftEnd, MECH_X, PIV, mids: [yt / 3, yt * 2 / 3] };
     parts.barrier = bar;
     parts.guardYt = yt;
     parts.PIV = PIV;
@@ -594,7 +599,10 @@ function build(W) {
       { name: '④ esticador', n: 12, c: [18.4, 0], d: 1 },
       { name: '② desvio', n: 9, c: [1, 6.5], d: -1 }
     ];
-    SP.forEach(s => { s.r = dp(s.n) / 2; s.ro = p * (0.6 + 1 / Math.tan(Math.PI / s.n)) / 2; });
+    // medidas Kramp (catálogo): D2 externo, D3 cubo, B largura total; dente 4,5 mm; furo piloto 8 mm; aço C45
+    const KR = { 15: { D2: 6.74, D3: 4.7, B: 1.6 }, 12: { D2: 5.54, D3: 3.5, B: 1.6 }, 9: { D2: 4.34, D3: 2.5, B: 1.4 } };
+    const TOOTH = 0.45;
+    SP.forEach(s => { s.r = dp(s.n) / 2; s.ro = KR[s.n].D2 / 2; });
     // rasgo oblongo do esticador
     const slot = box(2.4, 1.1, 0.1, M.black, 18.4, 0, 0.65, mech);
     // parafusos da base direto na chapa da cama (sem espaçador)
@@ -602,12 +610,13 @@ function build(W) {
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.45, 6), M.steel); st.rotation.x = Math.PI / 2; st.position.set(x, y, 0.6 + 0.22); mech.add(st);
     }
     // pinhões
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xc08a3e, roughness: 0.35, metalness: 0.8, side: THREE.DoubleSide });
     const sprocketMat = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, roughness: 0.3, metalness: 0.9 });
     const greenMat = new THREE.MeshStandardMaterial({ color: 0x8fbf8f, roughness: 0.35, metalness: 0.6 });
     const orangeMat = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 0.35, metalness: 0.6 });
     // perfil de dente real: assento redondo do rolo entre os dentes e ponta arredondada (mínimo suave)
     function sprocketGeo(n) {
-      const rp = dp(n) / 2, ro = p * (0.6 + 1 / Math.tan(Math.PI / n)) / 2, rs = 0.41, k = 0.14;
+      const rp = dp(n) / 2, ro = KR[n].D2 / 2, rs = 0.395, k = 0.14;   // assento do rolo Ø7,75 + folga
       const smin = (a, b) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
       const pts = [], N = n * 40;
       for (let i = 0; i < N; i++) {
@@ -619,40 +628,59 @@ function build(W) {
         pts.push(new THREE.Vector2(r * Math.cos(th), r * Math.sin(th)));
       }
       const sh = new THREE.Shape(pts);
-      const hole = new THREE.Path(); hole.absarc(0, 0, 0.8, 0, Math.PI * 2, true); sh.holes.push(hole);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.6, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2, curveSegments: 24 });
-      g.translate(0, 0, -0.3);
+      const hole = new THREE.Path(); hole.absarc(0, 0, 0.7, 0, Math.PI * 2, true); sh.holes.push(hole);   // furo Ø14
+      const g = new THREE.ExtrudeGeometry(sh, { depth: TOOTH - 0.08, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 24 });
+      g.translate(0, 0, -(TOOTH - 0.08) / 2);   // dente 4,5 mm
       return g;
     }
-    const CZ = 2.6;                                    // plano da corrente/atuador: 20 mm da chapa base (máx. pedido)
+    const CZ = 2.95;  // (antes 2,6) +3,5 mm: deixa 10 mm de tubo livre para os 2 parafusos do pinhão ①;                                    // plano da corrente/atuador: 20 mm da chapa base (máx. pedido)
     SP.forEach((s, i) => {
       const m = new THREE.Mesh(sprocketGeo(s.n), i === 0 ? orangeMat : i === 3 ? greenMat : sprocketMat);
       m.position.set(s.c[0], s.c[1], CZ); m.castShadow = true; m.userData.part = ['p1', 'p3', 'p4', 'p2'][i]; mech.add(m);
-      const ax = cyl(0.8, CZ + 0.8, M.steel, mech); ax.rotation.x = Math.PI / 2; ax.position.set(s.c[0], s.c[1], (CZ + 0.8) / 2);
-      const nut = cyl(1.2, 0.5, M.black, mech); nut.rotation.x = Math.PI / 2; nut.position.set(s.c[0], s.c[1], CZ + 0.7);
+      // cubo (moyeu simple épaulement) virado para a chapa base.
+      // ①: cubo TORNEADO de Ø47 para Ø29 e enfiado dentro do tubo Ø33 × 2 da grade, travado com 2 parafusos laterais M6
+      const kr = KR[s.n], hubL = kr.B - TOOTH, drive = i === 0;
+      const hub = cyl(drive ? 1.45 : kr.D3 / 2, hubL, m.material, mech); hub.rotation.x = Math.PI / 2;
+      hub.position.set(s.c[0], s.c[1], CZ - TOOTH / 2 - hubL / 2); hub.userData.part = m.userData.part;
+      s.top = CZ + TOOTH / 2;
+      if (drive) {                                     // 2 parafusos sem cabeça M6 (DIN 913) a 90°, 6 mm antes da face do pinhão
+        const zS = CZ - TOOTH / 2 - 0.6;               // 6 mm da ponta do tubo (borda 3 mm), 1,25 mm antes do tubo soldado
+        for (const a of [Math.PI / 2, Math.PI]) {
+          const g = cyl(0.3, 0.6, M.black, mech); g.rotation.z = a + Math.PI / 2;
+          g.position.set(s.c[0] + Math.cos(a) * 1.4, s.c[1] + Math.sin(a) * 1.4, zS); g.userData.part = 'axes';
+        }
+      }
+      if (!drive) {                                      // pinhões livres: furo Ø14 + bucha de bronze Ø14 × Ø10 no eixo fixo Ø10, arruela e porca M10
+        const z0 = CZ - TOOTH / 2 - hubL;
+        const bz = new THREE.Mesh(lathe([[0.5, 0], [0.7, 0], [0.7, kr.B], [0.5, kr.B]], 32), bronzeMat);
+        bz.rotation.x = Math.PI / 2; bz.position.set(s.c[0], s.c[1], z0); bz.userData.part = 'bronze'; mech.add(bz);
+        const ax = cyl(0.5, s.top + 0.75, M.steel, mech); ax.rotation.x = Math.PI / 2; ax.position.set(s.c[0], s.c[1], (s.top + 0.75) / 2);
+        const wa = cyl(1.0, 0.2, M.steel, mech); wa.rotation.x = Math.PI / 2; wa.position.set(s.c[0], s.c[1], s.top + 0.1);
+        const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.5, 6), M.black); nut.rotation.x = Math.PI / 2; nut.position.set(s.c[0], s.c[1], s.top + 0.45); mech.add(nut);   // porca baixa M10 (DIN 439, 5 mm)
+      }
       s.mesh = m;
     });
     mark('axes');
     // mancal do eixo da barreira na base
     // caixa redonda com bucha de nylon 30 × 3 mm do lado das correntes (eixo da peça → +z, para fora)
-    const brg = sleeve(false); brg.rotation.x = Math.PI / 2; brg.position.set(0, 16, -0.3); mech.add(brg); // tubo soldado atravessando a chapa: 3 mm atrás, 16 mm à frente
+    const brg = sleeve(false); brg.rotation.x = Math.PI / 2; brg.position.set(0, 16, -0.8); mech.add(brg); // tubo soldado Ø42: 8 mm atrás (para antes do poste da grade), 11 mm à frente da chapa base; deixa 6,75 mm do tubo livre para os parafusos do pinhão ①
 
     // caminho da corrente (tangentes + arcos) — calculado uma vez
     const chain = chainPath(SP);
     const NL = 68;
-    const rollerGeo = new THREE.CylinderGeometry(0.3875, 0.3875, 0.79, 20); rollerGeo.rotateX(Math.PI / 2);
+    const rollerGeo = new THREE.CylinderGeometry(0.3875, 0.3875, 0.488, 20);   // 083: rolo Ø7,75, largura interna 4,88 rollerGeo.rotateX(Math.PI / 2);
     // placa da corrente em "8": pontas redondas e cintura, como a ISO 083 real
     const plateShape = (() => {
-      const h = p / 2, R = 0.55, w = 0.36, sh = new THREE.Shape();
+      const h = p / 2, R = 0.515, w = 0.34, sh = new THREE.Shape();   // altura da placa 10,3 mm
       sh.moveTo(-h, R); sh.quadraticCurveTo(0, w, h, R);
       sh.absarc(h, 0, R, Math.PI / 2, -Math.PI / 2, true);
       sh.quadraticCurveTo(0, -w, -h, -R);
       sh.absarc(-h, 0, R, -Math.PI / 2, Math.PI / 2, true);
       return sh;
     })();
-    const plateGeo = new THREE.ExtrudeGeometry(plateShape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 16 });
+    const plateGeo = new THREE.ExtrudeGeometry(plateShape, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 16 });
     plateGeo.translate(0, 0, -0.06);
-    const pinGeo = new THREE.CylinderGeometry(0.2, 0.2, 1.42, 12); pinGeo.rotateX(Math.PI / 2);
+    const pinGeo = new THREE.CylinderGeometry(0.2045, 0.2045, 1.09, 12);   // pino Ø4,09 pinGeo.rotateX(Math.PI / 2);
     const pins = new THREE.InstancedMesh(pinGeo, M.steel, NL);
     const rollers = new THREE.InstancedMesh(rollerGeo, M.steel, NL);
     const platesIn = new THREE.InstancedMesh(plateGeo, M.steel, NL * 2);
@@ -680,18 +708,18 @@ function build(W) {
     // recorte: onde o colchão (sobra de 30 mm) encostaria, com 3 mm de folga
     const cut = [PIV.z - (W / 2 - 0.5) - 0.3, (H + SURF) - (PIV.y - 16) - 0.3], CT = 0.15;
     const PINS = [[3, 2], [12, 1], [19, -8.4], [29, -8.4], [-1, 11]];
-    const GAP = 0.5;                                   // folga interna da capa: 5 mm de tudo que se move
-    const [outPts, capOut, capIn] = mechOutline(SP, chain,
-      [[16, yRod - 1.6, 30, yRod + 1.75], [22.5, yRod - 3.7, 25.5, yRod - 1.1], [30.2, yRod - 2.1, 31.8, yRod + 2.1],
-       [3.4, yRod, 14.2, -SP[1].r + 0.6]],             // biela + engate em todo o curso
-      [[4, yRod, 16, yRod, 0.5], [12, yRod, 16, yRod, 1.1], [0, 16, 0, 16, 2.1], ...PINS.map(([x, y]) => [x, y, x, y, 0.5])],
-      [[2, null], [GAP + CT, null], [GAP, null]]);   // base: 20 mm por fora · capa: justa, 5 mm por dentro
+    // contornos faits d'ARCS et de TANGENTES (cotables à la main), vérifiés : platine 20 mm autour de tout, carter jeu ≥ 5 mm
+    // [x, y, R, sens] en mm, origine = centre du pignon ③ ; sens −1 = congé intérieur (centre dehors)
+    const PLAT_C = [[0, 160, 56, 1], [0, 0, 50, 1], [36, -61, 20, 1], [170, -93, 20, 1], [318, -93, 20, 1], [318, -35, 20, 1], [184, 0, 50, 1], [92, 92, 30, -1]];
+    const CAR_C = [[0, 160, 43, 1], [0, 0, 37, 1], [44, -54, 18, 1], [175, -84, 16, 1], [314, -84, 16, 1], [312, -41, 16, 1], [184, 0, 37, 1], [72, 73, 20, -1]];
+    const beltPts = Cs => chainPath(Cs.map(([x, y, R, d]) => ({ c: [x / 10, y / 10], r: R / 10, d }))).pts.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y));
+    const outPts = beltPts(PLAT_C), capOut = beltPts(CAR_C), capIn = beltPts(CAR_C.map(([x, y, R, d]) => [x, y, R - 10 * CT * d, d]));
     const outline = new THREE.Shape(outPts);
     const baseGeo = new THREE.ExtrudeGeometry(outline, { depth: 0.6, bevelEnabled: false });
     const basePl = new THREE.Mesh(baseGeo, M.inox); basePl.castShadow = basePl.receiveShadow = true; basePl.userData.part = 'platine'; mech.add(basePl);
     // CAPA DE PROTEÇÃO das engrenagens: chapa 1,5 mm no mesmo contorno da base, 50 mm de largura (fundo)
     const capot = new THREE.Group(); mech.add(capot);
-    const CAP = 3.65;                                  // 36,5 mm: 5 mm acima do topo da corrente/eixo/atuador (31 mm da chapa base)
+    const CAP = 4.0;                                   // 40 mm: 5 mm acima das porcas M10 / pontas de eixo (39 mm da chapa base)
     const wallShape = new THREE.Shape(capOut); wallShape.holes.push(new THREE.Path([...capIn].reverse()));
     const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: CAP - CT, bevelEnabled: false }), M.inox);
     wall.position.z = 0.6; wall.castShadow = true; wall.userData.part = 'capot'; capot.add(wall);
@@ -707,6 +735,8 @@ function build(W) {
       const hx = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 6), M.black); hx.rotation.x = Math.PI / 2; hx.position.set(x, y, 0.6 + CAP + 0.31); hx.userData.part = 'axes'; capot.add(hx);
       const sh = cyl(0.3, 1.2, M.steel, capot); sh.rotation.x = Math.PI / 2; sh.position.set(x, y, 0.6 + CAP - 0.6); sh.userData.part = 'axes';
     }
+    EXPORT.mech = { PLAT_C, CAR_C, out: outPts.map(v => [v.x, v.y]), capOut: capOut.map(v => [v.x, v.y]), capIn: capIn.map(v => [v.x, v.y]), PINS, CAP, CT, yRod, RZ, CZ, TOOTH,
+      SP: SP.map(s => ({ n: s.n, c: s.c, D3: KR[s.n].D3, B: KR[s.n].B })), slot: [18.4, 0, 2.4, 1.1], sleeve: [0, 16] };
     parts.capot = capot;
     parts.mech = { SP, chain, rollers, platesIn, pins, rod, link, clamp, yRod, CZ, RZ, NL };
   }
@@ -831,7 +861,7 @@ function mechOutline(SP, chain, rects, segs, levels) {   // levels: [[afastament
   const f = (x, y) => {
     if (inside(x, y)) return -5;
     let d = Infinity;
-    for (let i = 1; i < poly.length; i += 1) d = Math.min(d, distSeg(x, y, ...poly[i - 1], ...poly[i]) - 0.56)  // placas da corrente: raio 5,5 mm;
+    for (let i = 1; i < poly.length; i += 1) d = Math.min(d, distSeg(x, y, ...poly[i - 1], ...poly[i]) - 0.52);  // placas da corrente: meia altura 5,15 mm
     for (const s of SP) d = Math.min(d, Math.hypot(x - s.c[0], y - s.c[1]) - s.ro);
     for (const [x0, y0, x1, y1] of rects) d = Math.min(d, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) - (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? 1 : 0));
     for (const [ax, ay, bx, by, r] of segs) d = Math.min(d, distSeg(x, y, ax, ay, bx, by) - r);
@@ -884,7 +914,7 @@ function poseMech() {
     _m.makeTranslation(x, y, M_.CZ); M_.rollers.setMatrixAt(k, _m); M_.pins.setMatrixAt(k, _m);
     const [x2, y2] = P[k + 1], ang = Math.atan2(y2 - y, x2 - x);
     _q.setFromEuler(_e.set(0, 0, ang)); _s.set(1, 1, 1);
-    const off = k % 2 ? 0.6 : 0.46;                       // elos externos e internos alternados
+    const off = k % 2 ? 0.44 : 0.31;                      // elos externos e internos alternados (083)
     for (const side of [0, 1]) {
       _v.set((x + x2) / 2, (y + y2) / 2, M_.CZ + (side ? off : -off));
       _m.compose(_v, _q, _s); M_.platesIn.setMatrixAt(k * 2 + side, _m);
@@ -1092,6 +1122,7 @@ if (Q.has('render')) {
   controls.target.set(...v('tgt')); camera.position.set(...v('cam'));
   if (Q.has('fov')) { camera.fov = num('fov'); camera.updateProjectionMatrix(); }
   pose(); controls.update();
+  if (Q.has('dxf')) { const pre = document.createElement('pre'); pre.id = 'dxf'; pre.textContent = JSON.stringify(EXPORT); document.body.appendChild(pre); }
 } else window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
