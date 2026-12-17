@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cama articulada motorizada</title>
+<meta name="claude:search" content="Modelo 3D interativo de uma cama articulada motorizada de solteiro, com base e estrutura em metalon cinza, quadro interno com pés elevatórios sobre discos de proteção, estrado de ripas de madeira, suportes de borracha, motor duplo e colchão que dobra junto com o estrado. O visitante gira a cena e ajusta a cabeceira, as pernas e a altura da base (300 a 450 mm) com controles deslizantes ou posições prontas. Tem uma grade lateral de tubo redondo que gira 180° movida por atuador linear, corrente e pinhões, e uma chapa de inox nos pés. Fica sobre um piso cerâmico bege de 800 × 800 mm. Lembra um configurador de produto de loja de móveis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efece6,#17181b);--panel:light-dark(rgba(255,255,255,.86),rgba(30,31,35,.86));--ink:light-dark(#1d1e20,#f1efea);--mute:light-dark(#66686c,#a4a6ab);--wood:#c9a46c;--acc:#b4362b;--line:light-dark(#dcd8d0,#34363b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}
+canvas{display:block;outline:none}
+aside{position:fixed;left:16px;top:16px;width:min(330px,calc(100% - 32px));background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;max-height:calc(100% - 32px);overflow:auto}
+h1{font-size:26px;line-height:1.05;margin:0 0 4px;font-weight:600}
+p{margin:0 0 14px;color:var(--mute);font-size:14px}
+label{display:flex;justify-content:space-between;font-size:15px;font-weight:500;margin-top:12px}
+label output{color:var(--acc);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button#motor{background:var(--acc);color:#fff;border-color:var(--acc);flex:1}
+select{font-size:16px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.check{display:flex;align-items:center;gap:10px;justify-content:flex-start;min-height:44px;margin-top:6px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+#legend{list-style:none;margin:6px 0 0;padding:0;font-size:13px;columns:2;column-gap:12px}#legend li{display:flex;gap:6px;align-items:center;break-inside:avoid;margin:2px 0}#legend i{flex:none;width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
+small{display:block;margin-top:12px;color:var(--mute);font-size:13px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
+@media(max-width:600px){aside{top:auto;bottom:12px;left:12px;width:calc(100% - 24px);max-height:46%;padding:14px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="load">Carregando modelo 3D…</div>
+<aside>
+  <h1>Cama articulada motorizada</h1>
+  <p>Base em metalon 40×20, estrado de ripas, motor duplo e colchão. Arraste para girar em qualquer ângulo, role para aproximar no ponto do mouse, botão direito para mover.</p>
+
+  <label for="head">Cabeceira <output id="headOut">0°</output></label>
+  <input id="head" type="range" min="0" max="65" value="0">
+
+  <label for="legs">Pés <output id="legsOut">0°</output></label>
+  <input id="legs" type="range" min="0" max="35" value="0">
+
+  <label for="lift">Altura da base <output id="liftOut">300 mm</output></label>
+  <input id="lift" type="range" min="300" max="450" step="5" value="300">
+
+  <label for="guard">Grade lateral (giro) <output id="guardOut">0° · 12 h</output></label>
+  <input id="guard" type="range" min="0" max="180" value="0">
+  <div class="row"><button id="gUp">▲ Grade em cima (12 h)</button><button id="gDown">▼ Grade embaixo (6 h)</button></div>
+  <p id="clear" style="margin:8px 0 0"></p>
+
+  <div class="row" id="presets"></div>
+  <div class="row"><button id="rotL">⟲ 45°</button><button id="rotR">⟳ 45°</button><button id="mechView">Ver mecanismo</button></div>
+  <div class="row"><button id="coverBtn">Afastar a capa das engrenagens</button></div>
+  <div class="row"><button id="motor">▲▼ Demonstrar motor</button></div>
+
+  <label class="check" for="mat"><input id="mat" type="checkbox" checked> Mostrar colchão</label>
+  <label class="check" for="cols"><input id="cols" type="checkbox" checked> Cores por peça (cama em cinza, grade em inox)</label>
+  <ul id="legend"></ul>
+
+  <small>Grade lateral em tubo redondo Ø33 mm, 1400 × 380 mm fora a fora, começando 100 mm acima do metalon, rente aos pés. Proteção nos pés: chapa lisa de inox em U: 890 × 120 mm na frente e abas de 150 mm nas laterais com corte em ângulo, afastada 20 mm, com reforço dobrado no topo, presa no metalon. Medida fixa: 890 × 2000 mm por fora, metalon 40×20. Topo da base sobe de 300 a 450 mm do chão pelo controle.</small>
+  <small>Mecanismo nos pés: atuador LINAK 12 V 750 N (curso 100 mm) puxa a corrente ISO 083 (1/2", 68 elos) por 4 pinhões (15, 9, 12, 12 dentes); o pinhão de 15 dentes gira o eixo da grade 180°.</small>
+</aside>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+{
+// ---------- dimensões (cm) ----------
+const H = 26.5;             // estrado por dentro da moldura: ripas no nível do topo do metalon (300 mm)               // altura do eixo do estrado
+const LEN = { back: 80, seat: 30, thigh: 40, leg: 45 };
+const SURF = 4.5;           // topo das ripas acima do eixo
+const MAT_T = 18;           // espessura do colchão
+
+const state = { head: 0, legs: 0, lift: 300, guard: 0, cover: 0, showMat: true, colors: true, width: 89 };
+const cur = { head: 0, legs: 0, lift: 300, guard: 0, cover: 0 };
+
+// ---------- cena ----------
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+camera.position.set(-23, 175, 327); // girado 45°: vista lateral, cabeceira à esquerda
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(18, 26, 0);
+controls.enableDamping = true;
+// mouse livre: gira em todos os ângulos (inclusive por baixo), aproxima bem perto e arrasta (botão direito / Shift)
+controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+controls.minDistance = 15; controls.maxDistance = 1200;
+controls.enablePan = true; controls.screenSpacePanning = true;
+controls.zoomToCursor = true;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f70, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(-120, 260, 160);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -180, right: 200, top: 160, bottom: -160, near: 50, far: 600 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+const under = new THREE.DirectionalLight(0xffffff, 0.7); under.position.set(40, -250, 120); scene.add(under); // ilumina a vista de baixo
+
+// piso cerâmico bege 800 × 800 mm com rejunte
+function tileTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#d9c7a7'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 2600; i++) {                     // leve mesclado de porcelanato
+    const v = Math.random();
+    g.fillStyle = v > 0.5 ? 'rgba(255,248,232,0.10)' : 'rgba(150,125,90,0.07)';
+    const r = 4 + Math.random() * 26;
+    g.beginPath(); g.ellipse(Math.random() * 1024, Math.random() * 1024, r, r * (0.4 + Math.random()), Math.random() * 3, 0, 7); g.fill();
+  }
+  g.fillStyle = '#b9a98f';                              // rejunte 3 mm (≈4 px em 800 mm)
+  g.fillRect(0, 0, 1024, 4); g.fillRect(0, 0, 4, 1024);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+const FLOOR = 800;                                      // 8 × 8 m de piso
+const floorTex = tileTexture(); floorTex.repeat.set(FLOOR / 80, FLOOR / 80);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR, FLOOR),
+  new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.35, metalness: 0 }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(17, 0, 0); ground.receiveShadow = true;
+scene.add(ground);
+
+// ---------- materiais ----------
+function woodTexture(base, dark) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 512, 64);
+  for (let i = 0; i < 70; i++) {
+    g.strokeStyle = dark; g.globalAlpha = Math.random() * 0.18;
+    g.lineWidth = Math.random() * 2 + 0.5;
+    const y = Math.random() * 64;
+    g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x / 60 + i) * 3);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+function brushedTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c9ccd0'; g.fillRect(0, 0, 512, 128);
+  for (let i = 0; i < 900; i++) {
+    const v = 170 + Math.random() * 70 | 0;
+    g.strokeStyle = `rgba(${v},${v},${v + 4},0.25)`; g.lineWidth = Math.random();
+    const y = Math.random() * 128, x = Math.random() * 512;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 60 + Math.random() * 200, y); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const M = {
+  inox: new THREE.MeshStandardMaterial({ map: brushedTexture(), roughness: 0.32, metalness: 0.9 }),
+  birch: new THREE.MeshStandardMaterial({ map: woodTexture('#e2c896', '#9c7a45'), roughness: 0.6 }),
+  slat: new THREE.MeshStandardMaterial({ map: woodTexture('#e8d2a4', '#a88552'), roughness: 0.55 }),
+  red: new THREE.MeshStandardMaterial({ map: woodTexture('#a8463a', '#5c1f18'), roughness: 0.55 }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x2e3033, roughness: 0.85 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, metalness: 0.2 }),
+  metal: new THREE.MeshStandardMaterial({ color: 0xc4c6c9, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide }),
+  rod: new THREE.MeshStandardMaterial({ color: 0xa9adb2, roughness: 0.45, metalness: 0.5 }),
+  cork: new THREE.MeshStandardMaterial({ color: 0xc4a27a, roughness: 0.95 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.3, metalness: 0.7, envMapIntensity: 1.4 }),
+  plastic: new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.4 }),
+  fabric: new THREE.MeshStandardMaterial({ color: 0xf3f0ea, roughness: 0.92 }),
+  piping: new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.8 })
+};
+
+function box(w, h, d, mat, x = 0, y = 0, z = 0, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
+  parent && parent.add(m);
+  return m;
+}
+function cyl(r, h, mat, parent) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), mat);
+  m.castShadow = true; parent && parent.add(m);
+  return m;
+}
+function rodBetween(mesh, a, b) {
+  const d = new THREE.Vector3().subVectors(b, a);
+  mesh.position.copy(a).addScaledVector(d, 0.5);
+  mesh.scale.set(1, d.length(), 1);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+}
+
+// ---------- construção ----------
+let root, base, bed, parts;
+
+function slatGeo(W) {
+  W -= 3.2;
+  const g = new THREE.BoxGeometry(5.5, 0.9, W - 4, 1, 1, 14);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i) / ((W - 4) / 2);
+    p.setY(i, p.getY(i) + 0.9 * (1 - z * z));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// seção do estrado: dir = -1 (cabeceira) ou +1
+function section(W, L, n, dir, redFrom = -1, redTo = -1) {
+  const g = new THREE.Group();
+  const zr = W / 2 - 3.6;
+  for (const s of [-1, 1]) metalon(L, 'x', dir * L / 2, 0, s * zr, g);
+  const geo = slatGeo(W);
+  const step = L / n;
+  for (let i = 0; i < n; i++) {
+    const x = dir * (i + 0.5) * step;
+    const red = i >= redFrom && i <= redTo;
+    const sl = new THREE.Mesh(geo, red ? M.red : M.slat);
+    sl.position.set(x, 3.1, 0); sl.castShadow = sl.receiveShadow = true;
+    g.add(sl);
+    for (const s of [-1, 1]) box(6.5, 2.4, 4.6, M.rubber, x, 3, s * (W / 2 - 3.8), g);
+    if (red) for (const s of [-1, 1]) box(2.2, 1.4, 3, M.rubber, x, 4.2, s * (W / 4), g); // cursor de firmeza
+  }
+  // ferragem da dobradiça
+  for (const s of [-1, 1]) box(7, 5, 0.6, M.steel, dir * 2.5, 0, s * (W / 2 - 2.4), g);
+  return g;
+}
+
+// metalon (tubo retangular) 40 x 20 mm, parede 1,2 mm — 4 cm de altura, 2 cm de largura
+const TW = 2, TH = 4, WALL = 0.12;
+function metalon(len, axis, x, y, z, parent = bed) {
+  const s = new THREE.Shape();
+  s.moveTo(-TW / 2, -TH / 2); s.lineTo(TW / 2, -TH / 2); s.lineTo(TW / 2, TH / 2); s.lineTo(-TW / 2, TH / 2); s.closePath();
+  const h = new THREE.Path();
+  const a = TW / 2 - WALL, b = TH / 2 - WALL;
+  h.moveTo(-a, -b); h.lineTo(-a, b); h.lineTo(a, b); h.lineTo(a, -b); h.closePath();
+  s.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false });
+  g.translate(0, 0, -len / 2);
+  if (axis === 'x') g.rotateY(Math.PI / 2);
+  const m = new THREE.Mesh(g, M.metal);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+// ---------- mancal redondo com bucha de nylon ----------
+const NYLON = new THREE.MeshStandardMaterial({ color: 0xf1ede2, roughness: 0.55, metalness: 0 });
+const BUSH = { ri: 1.65, t: 0.25, len: 2.5 };           // bucha de nylon Ø33 × Ø38 × 25 mm (cabe no tubo 42 × 2)
+const SLEEVE = { ro: 2.1, ri: 1.9, len: 2.5, cap: 0.2 }; // tubo soldado Ø42 × 2 mm, 25 mm de comprimento
+function lathe(pts, seg = 72) { return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg); }
+function filletPts(list) {                              // arredonda cada quina com um arco curto
+  const out = [];
+  list.forEach(([x, y, f], i) => {
+    if (!f) { out.push([x, y]); return; }
+    const [px, py] = list[i - 1], [nx, ny] = list[i + 1];
+    const a = [x - px, y - py], b = [nx - x, ny - y], la = Math.hypot(...a), lb = Math.hypot(...b);
+    const p0 = [x - a[0] / la * f, y - a[1] / la * f], p2 = [x + b[0] / lb * f, y + b[1] / lb * f];
+    for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; out.push([u * u * p0[0] + 2 * u * t * x + t * t * p2[0], u * u * p0[1] + 2 * u * t * y + t * t * p2[1]]); }
+  });
+  return out;
+}
+function housing(hub = 3.0, rear = 0) {             // hub: cubo para fora (cm); rear: cubo atrás da flange (cm)
+  const g = new THREE.Group(), ri = BUSH.ri + BUSH.t;
+  // perfil (raio, eixo): flange Ø90 × 6 mm + cubo Ø58, tudo arredondado
+  const prof = filletPts([[ri, 0], [4.5, 0, 0.25], [4.5, 0.6, 0.25], [2.9, 0.6, 0.35], [2.9, hub, 0.3], [ri, hub]]);
+  prof.push([ri, 0]);
+  const body = new THREE.Mesh(lathe(prof), M.inox); body.castShadow = body.receiveShadow = true; body.userData.part = 'palier'; g.add(body);
+  // bucha de nylon, aparecendo 1 mm em cada face
+  if (rear > 0) {                                       // cubo traseiro (passa a chapa e fica na folga de 10 mm)
+    const rp = filletPts([[ri, 0], [2.9, 0], [2.9, -rear, 0.3], [ri, -rear]]); rp.push([ri, 0]);
+    const rb = new THREE.Mesh(lathe(rp), M.inox); rb.userData.part = 'palier'; g.add(rb);
+  }
+  const b0 = -rear - 0.1, b1 = b0 + BUSH.len + 0.2;     // bucha de nylon de 30 mm, aparecendo 1 mm em cada ponta
+  const ring = new THREE.Mesh(lathe([[BUSH.ri, b0], [ri, b0], [ri, b1], [BUSH.ri, b1], [BUSH.ri, b0]]), NYLON);
+  ring.userData.part = 'nylon'; g.add(ring);
+  // 3 porcas cegas arredondadas na flange
+  for (let i = 0; i < 3; i++) {
+    const a = i / 3 * Math.PI * 2 + Math.PI / 2;
+    const nut = new THREE.Mesh(lathe(filletPts([[0, 0], [0.55, 0], [0.55, 0.35, 0.2], [0, 0.75]]), 24), M.inox);
+    nut.position.set(Math.cos(a) * 3.7, 0.6, Math.sin(a) * 3.7); nut.userData.part = 'palier'; g.add(nut);
+  }
+  return g;
+}
+// tubo soldado Ø42 × 2 × 25 mm com bucha de nylon por dentro; 'capped' = tampa soldada na ponta
+function sleeve(capped) {
+  const g = new THREE.Group(), { ro, ri, len, cap } = SLEEVE;
+  const prof = filletPts([[ri, 0], [ro, 0], [ro, len, 0.08], [ri, len]]); prof.push([ri, 0]);
+  const tube = new THREE.Mesh(lathe(prof), M.inox); tube.castShadow = true; tube.userData.part = 'palier'; g.add(tube);
+  const bead = new THREE.Mesh(new THREE.TorusGeometry(ro + 0.02, 0.17, 10, 64), M.inox); // cordão de solda
+  bead.rotation.x = Math.PI / 2; bead.position.y = 0.05; bead.userData.part = 'palier'; g.add(bead);
+  if (capped) {
+    const c = new THREE.Mesh(lathe(filletPts([[0, len], [ro, len], [ro, len + cap, 0.08], [0, len + cap]])), M.inox);
+    c.userData.part = 'palier'; g.add(c);
+    const b2 = new THREE.Mesh(new THREE.TorusGeometry(ro, 0.12, 8, 64), M.inox); b2.rotation.x = Math.PI / 2; b2.position.y = len; b2.userData.part = 'palier'; g.add(b2);
+  }
+  const ring = new THREE.Mesh(lathe([[BUSH.ri, 0], [BUSH.ri + BUSH.t, 0], [BUSH.ri + BUSH.t, BUSH.len], [BUSH.ri, BUSH.len], [BUSH.ri, 0]]), NYLON);
+  ring.userData.part = 'nylon'; g.add(ring);
+  return g;
+}
+function collarGeo() {
+  const ri = BUSH.ri;
+  const p = filletPts([[ri, 0], [2.4, 0, 0.25], [2.4, 1.0, 0.25], [ri, 1.0]]); p.push([ri, 0]);
+  return lathe(p);
+}
+function roundCapGeo(r) { return lathe(filletPts([[0, 0], [r, 0], [r, 0.4, 0.35], [0, 0.55]]), 48); }
+
+// ---------- cores por peça (só a grade fica em inox) ----------
+const PARTS = {
+  cadre: ['Moldura externa (metalon 40×20)', 'Cadre extérieur (tube 40 × 20)', '#8e9196'],
+  quadro: ['Quadro interno do elevador + suportes', 'Cadre intérieur élévateur + suspentes', '#8e9196'],
+  pes: ['Pés elevatórios articulados', 'Pieds élévateurs articulés', '#8e9196'],
+  patins: ['Discos de cortiça', 'Patins de protection (liège)', '#8e9196'],
+  sommier: ['Estrado articulado (longarinas, ferragens, alavancas)', 'Sommier articulé (longerons, ferrures, leviers)', '#8e9196'],
+  lattes: ['Ripas', 'Lattes', '#8e9196'],
+  embouts: ['Suportes das ripas', 'Embouts de lattes', '#8e9196'],
+  moteur: ['Motor duplo do estrado + atuadores', 'Moteur double du sommier + vérins', '#8e9196'],
+  telecommande: ['Controle remoto + cabo', 'Télécommande + câble', '#8e9196'],
+  tole: ['Chapa dos pés em U + reforços dobrados', 'Tôle de pied en U + renforts pliés', '#3cb44b'],
+  barriere: ['Grade de proteção (inox)', 'Barrière de protection (inox)', null],
+  support: ['Suporte do lado da cabeceira (orelha + flange)', 'Support côté tête (oreille + patte)', '#e75480'],
+  palier: ['Tubos soldados Ø42 × 2 × 25 mm', 'Fourreaux soudés Ø 42 × 2 × 25 mm', '#b5179e'],
+  nylon: ['Buchas de nylon Ø33 × Ø38 × 25 mm', 'Bagues nylon Ø 33 × Ø 38 × 25 mm', '#ffffff'],
+  capot: ['Capa de proteção das engrenagens (50 mm)', 'Carter de protection des engrenages (50 mm)', '#ffb703'],
+  platine: ['Chapa base do mecanismo', 'Platine du mécanisme', '#9acd32'],
+  p1: ['Pinhão ① barreira 15 dentes', 'Pignon ① barrière, 15 dents', '#ff3b30'],
+  p2: ['Pinhão ② desvio 9 dentes', 'Pignon ② renvoi, 9 dents', '#0b6e4f'],
+  p3: ['Pinhão ③ retorno 12 dentes', 'Pignon ③ retour, 12 dents', '#00bcd4'],
+  p4: ['Pinhão ④ esticador 12 dentes', 'Pignon ④ tendeur, 12 dents', '#1f3a93'],
+  chaine: ['Corrente ISO 083', 'Chaîne ISO 083', '#d4a017'],
+  verin: ['Atuador LINAK 12 V 750 N', 'Vérin LINAK 12 V 750 N', '#444444'],
+  axes: ['Eixos, porcas e parafusos', 'Axes, écrous et visserie', '#9e9e9e'],
+  matelas: ['Colchão', 'Matelas', '#cfd1d4']
+};
+const colorMats = {};
+function partKey(o) {
+  let k = o.userData.part;
+  if (k === 'sommier' && (o.userData.orig || o.material) === M.slat || (o.userData.orig || o.material) === M.red) k = 'lattes';
+  else if (k === 'sommier' && (o.userData.orig || o.material) === M.rubber) k = 'embouts';
+  return k;
+}
+function applyColors() {
+  if (!root) return;
+  root.traverse(o => {
+    if (!o.isMesh || !o.userData.part) return;
+    if (!o.userData.orig) o.userData.orig = o.material;
+    const c = PARTS[partKey(o)]?.[2];
+    if (state.colors && c) {
+      colorMats[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide });
+      o.material = colorMats[c];
+    } else o.material = o.userData.orig;
+  });
+  const lg = document.getElementById('legend');
+  if (lg) {
+    lg.hidden = !state.colors;
+    const BED = ['cadre', 'quadro', 'pes', 'patins', 'sommier', 'lattes', 'embouts', 'moteur', 'telecommande'];
+    const rows = [['Cama existente (estrutura, pés, estrado, motor)', '#8e9196'], ...Object.entries(PARTS).filter(([k]) => !BED.includes(k)).map(([, [pt, , c]]) => [pt, c])];
+    lg.innerHTML = rows.map(([pt, c]) => `<li><i style="background:${c || 'linear-gradient(135deg,#eef0f3,#9aa1a9)'}"></i>${pt}</li>`).join('');
+  }
+}
+
+function build(W) {
+  if (root) {
+    scene.remove(root);
+    root.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  }
+  // root = base fixa no chão + bed (tudo o que sobe com o elevador)
+  root = new THREE.Group(); scene.add(root);
+  base = new THREE.Group(); root.add(base);
+  bed = new THREE.Group(); root.add(bed);
+  parts = {};
+  const mark = name => root.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && !o.userData.part) o.userData.part = name; });
+
+  // estrutura externa em metalon 40x20 (W = largura total por fora) + pés
+  const fx0 = -83, fx1 = 117, fl = fx1 - fx0, fz = W / 2 - TW / 2;
+  for (const s of [-1, 1]) metalon(fl, 'x', (fx0 + fx1) / 2, 28, s * fz);
+  for (const x of [fx0 + TW / 2, fx1 - 15 - TW / 2]) metalon(W - 2 * TW, 'z', x, 28, 0); // travessa dos pés recuada 150 mm (atrás da chapa)
+  mark('cadre');
+  // quadro interno do elevador (metalon 40x20), por dentro e abaixo da moldura
+  const zi = W / 2 - 9, qx0 = -72, qx1 = 92;
+  for (const s of [-1, 1]) {
+    metalon(qx1 - qx0, 'x', (qx0 + qx1) / 2, 19.5, s * zi);
+    // suportes que penduram o quadro na moldura externa
+    for (const x of [-35, 55]) {
+      box(4, 6.5, 2, M.metal, x, 22.75, s * (fz - 0.2), bed);
+      box(4, 2, fz - zi, M.metal, x, 20.5, s * (fz + zi) / 2, bed);
+    }
+  }
+  for (const x of [qx0 + 1, qx1 - 1]) metalon(2 * zi - 2, 'z', x, 19.5, 0);
+  mark('quadro');
+  // pés: tubo vertical preso à moldura + perna inclinada articulada até o disco de cortiça
+  parts.legs = [];
+  for (const [x, dir] of [[qx0 + 18, -1], [qx1 - 18, 1]]) for (const s of [-1, 1]) {
+    const z = s * zi;
+    box(4, 7.5, 4, M.metal, x, 15.75, z, bed);         // tubo preso no quadro interno (sobe junto)
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1, 3.6), M.metal);
+    strut.castShadow = true; root.add(strut);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 1.5, 40), M.cork);
+    foot.receiveShadow = foot.castShadow = true; foot.userData.part = 'patins'; root.add(foot);
+    const pad = box(6, 1.2, 5, M.metal, 0, 2.1, z, root);
+    parts.legs.push({ x, z, dir, strut, foot, pad });
+  }
+  mark('pes');
+
+  // seções articuladas
+  const seat = section(W, LEN.seat, 4, 1); seat.position.set(0, H, 0); bed.add(seat);
+  const back = section(W, LEN.back, 11, -1, 3, 6); back.position.set(0, H, 0); bed.add(back);
+  const thigh = section(W, LEN.thigh, 5, 1); thigh.position.set(LEN.seat, H, 0); bed.add(thigh);
+  const leg = section(W, LEN.leg, 6, 1); leg.position.set(LEN.thigh, 0, 0); thigh.add(leg);
+  // travessas do assento (suporte do motor)
+  for (const x of [3, 27]) box(4, 3, W - 6, M.birch, x, -1, 0, seat);
+
+  // alavancas dos motores
+  box(3, 15, 1.2, M.black, 0, -7.5, -6, back);
+  box(3, 15, 1.2, M.black, 0, -7.5, 6, thigh);
+  for (const s of [-1, 1]) box(2, 3, W - 6, M.black, s === -1 ? -1.5 : 1.5, -1, 0, s === -1 ? back : thigh);
+  mark('sommier');
+
+  // motor duplo
+  const motor = box(20, 7, 22, M.black, 15, 16, 0, bed);
+  box(20.4, 1.2, 22.4, M.rubber, 15, 16, 0, bed);
+  const rodMat = M.steel;
+  parts.rodBack = cyl(0.9, 1, rodMat, bed);
+  parts.tubeBack = cyl(1.6, 1, M.black, bed);
+  parts.rodThigh = cyl(0.9, 1, rodMat, bed);
+  parts.tubeThigh = cyl(1.6, 1, M.black, bed);
+  mark('moteur');
+
+  // controle remoto pendurado
+  const remote = box(1.8, 13, 4.5, M.black, fx0 - 1.6, 20, W / 2 - 12, bed); // pendurado na travessa da cabeceira, lado da grade
+  box(0.4, 1.6, 3, M.steel, fx0 - 2.6, 24, W / 2 - 12, bed);
+  box(0.4, 1.6, 3, M.steel, fx0 - 2.6, 21.5, W / 2 - 12, bed);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(8, 17, 9), new THREE.Vector3(-40, 18, 20), new THREE.Vector3(fx0 + 4, 24, W / 2 - 12), new THREE.Vector3(fx0 - 1, 31, W / 2 - 12), new THREE.Vector3(fx0 - 1.6, 26.5, W / 2 - 12)
+  ]), 20, 0.3, 6), M.black);
+  bed.add(cable);
+  mark('telecommande');
+
+  // PROTEÇÃO DOS PÉS: chapa lisa de inox, de um metalon ao outro (890 mm), 120 mm de altura, 1,5 mm
+  // desenhada no lado fx0 e espelhada pelo grupo 'guard' para a ponta dos pés (fx1)
+  const guard = new THREE.Group(); guard.scale.x = -1; guard.position.x = fx0 + fx1; bed.add(guard);
+  const PL = { w: W, h: 12, t: 0.15, gap: 2 }; // gap: chapa afastada 20 mm do metalon
+  const plate = box(PL.t, PL.h, PL.w, M.inox, fx0 - PL.gap - PL.t / 2, 28 + TH / 2 - PL.h / 2, 0, guard); // topo rente ao topo do metalon, desce 120 mm
+  parts.footPlate = plate;
+  // abas laterais: 150 mm ao longo de cada lateral, mesma altura (formam um U com a chapa da frente)
+  // perfil da aba: na ponta (150) fica 40 mm de altura, embaixo fica 40 mm de comprimento; corte em ângulo entre os dois
+  const flap = new THREE.Shape([[0, 0], [15, 0], [15, -4], [4, -PL.h], [0, -PL.h]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const flapGeo = new THREE.ExtrudeGeometry(flap, { depth: PL.t, bevelEnabled: false });
+  const flapTop = 28 + TH / 2;
+  parts.sidePlates = [-1, 1].map(sd => {
+    const m = new THREE.Mesh(flapGeo, M.inox);
+    m.position.set(fx0 - PL.gap, flapTop, sd > 0 ? W / 2 + PL.gap : -W / 2 - PL.gap - PL.t);
+    m.castShadow = m.receiveShadow = true; guard.add(m);
+    return m;
+  });
+  plate.scale.z = (W + 2 * PL.gap + 2 * PL.t) / W; // frente cobre a espessura das abas
+  // reforço: banda de chapa de 20 mm por cima e 10 mm virando para baixo (por dentro, na folga até o metalon)
+  const BW = 2, BL = 1, t = PL.t, yTop = flapTop + t / 2, xIn = fx0 - PL.gap;
+  const span = W + 2 * PL.gap + 2 * t;
+  box(BW, t, span, M.inox, xIn + BW / 2 - t, yTop, 0, guard);                         // frente: topo
+  box(t, BL, span - 2 * BW, M.inox, xIn - t + BW - t / 2, flapTop - BL / 2, 0, guard); // frente: dobra p/ baixo
+  // embaixo: banda de 20 mm e 10 mm virando para cima (só na chapa da frente; as abas têm o corte em ângulo)
+  const yBot = flapTop - PL.h - t / 2;
+  box(BW, t, span, M.inox, xIn + BW / 2 - t, yBot, 0, guard);
+  box(t, BL, span - 2 * BW, M.inox, xIn - t + BW - t / 2, flapTop - PL.h + BL / 2, 0, guard);
+  for (const sd of [-1, 1]) {
+    const zo = sd * (W / 2 + PL.gap + t);                                               // face externa da aba
+    box(15, t, BW, M.inox, xIn + 7.5, yTop, zo - sd * BW / 2, guard);                    // aba: topo
+    box(15 - BW, BL, t, M.inox, xIn + BW + (15 - BW) / 2, flapTop - BL / 2, zo - sd * (BW - t / 2), guard); // aba: dobra
+  }
+
+  mark('tole');
+
+  // ===== GRADE LATERAL GIRATÓRIA (barrière) =====
+  // tubo redondo Ø33 mm, 1400 × 400 mm. O tubo de baixo é o eixo: fica na altura do meio do colchão
+  // (100 mm acima do topo do metalon) e corre ao longo da cama. Gira 180°: 12 h (em pé) → 9 h (para fora) → 6 h (para baixo).
+  {
+    const r = 1.65, len = 140, R = 8;
+    const hgt = 38 - r;                                // 380 mm fora a fora (de baixo do eixo até o topo do tubo de cima)
+    const top40 = 28 + TH / 2;                         // topo do metalon
+    const PIV = { y: top40 + 10, z: W / 2 + 0.5 + r };  // tubo da grade a 5 mm da face do metalon 40x20
+    const xFace = fx1 + 2 + 0.15;                      // face de fora da chapa dos pés
+    const x1 = xFace - r - 1, x0 = x1 - len + 2 * r;   // grade afastada 10 mm da chapa
+    const bar = new THREE.Group(); bar.position.set(0, PIV.y, PIV.z); bed.add(bar);
+    const V = (x, y) => new THREE.Vector3(x, y, 0);
+    const yt = hgt - r;
+    const path = new THREE.CurvePath();
+    path.add(new THREE.LineCurve3(V(x0, 0), V(x0, yt - R)));
+    path.add(new THREE.QuadraticBezierCurve3(V(x0, yt - R), V(x0, yt), V(x0 + R, yt)));
+    path.add(new THREE.LineCurve3(V(x0 + R, yt), V(x1 - R, yt)));
+    path.add(new THREE.QuadraticBezierCurve3(V(x1 - R, yt), V(x1, yt), V(x1, yt - R)));
+    path.add(new THREE.LineCurve3(V(x1, yt - R), V(x1, 0)));
+    const frame = new THREE.Mesh(new THREE.TubeGeometry(path, 240, r, 40), M.steel);
+    frame.castShadow = true; bar.add(frame);
+    for (const f of [1 / 3, 2 / 3]) {                 // 2 tubos do meio, divididos por igual (≈133 e 267 mm)
+      const mid = cyl(r, len - 2 * r, M.steel, bar); mid.rotation.z = Math.PI / 2; mid.position.set((x0 + x1) / 2, yt * f, 0);
+    }
+    // eixo = tubo de baixo, prolongado até o pinhão da barreira no mecanismo
+    const MECH_X = xFace;                              // base do mecanismo fixada direto na chapa de inox dos pés
+    const shaftEnd = MECH_X + 3.6;                    // passa o pinhão ① (corrente a 20 mm da chapa)
+    const sx0 = x0 - 3.4 - SLEEVE.len + 0.2;          // ponta do eixo dentro do tubo tamponado (2 mm antes da tampa)
+    const shaft = cyl(r, shaftEnd - sx0, M.steel, bar); shaft.rotation.z = Math.PI / 2; shaft.position.set((sx0 + shaftEnd) / 2, 0, 0);
+    
+    mark('barriere');
+    // ===== SUPORTE DO LADO OPOSTO (cabeceira): orelha de inox + mancal de flange =====
+    {
+      const T = 0.6, xe = x0 - 3.4;                    // chapa 6 mm, 34 mm antes do poste da grade
+      const S = new THREE.Group(); bed.add(S);
+      // orelha: gota que abraça o eixo (R 40 mm) e desce afinando até a flange no metalon
+      const uC = PIV.z - W / 2, vC = PIV.y, Rr = 4;
+      const ear = new THREE.Shape();
+      ear.moveTo(0, top40 - TH - 0.5);
+      ear.lineTo(0, vC + 1.2);
+      ear.quadraticCurveTo(0, vC + Rr, uC - 1.6, vC + Rr - 0.15);
+      ear.absarc(uC, vC, Rr, Math.PI * 0.62, -Math.PI * 0.42, true);
+      ear.quadraticCurveTo(uC + 1.2, vC - Rr - 3, 2.2, top40 - TH - 0.5);
+      ear.lineTo(0, top40 - TH - 0.5);
+      const hole = new THREE.Path(); hole.absarc(uC, vC, r + 0.3, 0, Math.PI * 2, true); ear.holes.push(hole); // passa a bucha de nylon
+      const earGeo = new THREE.ExtrudeGeometry(ear, { depth: T, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2, curveSegments: 32 });
+      earGeo.rotateY(-Math.PI / 2);                    // forma: x → z, y → y; espessura → −x
+      const earM = new THREE.Mesh(earGeo, M.inox); earM.position.set(xe + T, 0, W / 2); earM.castShadow = earM.receiveShadow = true; S.add(earM);
+      // flange dobrada aparafusada na face do metalon (cantos arredondados)
+      const fl = new THREE.Shape(), fw = 9, fh = TH + 1, fr = 1;
+      fl.moveTo(-fw / 2 + fr, 0); fl.lineTo(fw / 2 - fr, 0); fl.quadraticCurveTo(fw / 2, 0, fw / 2, fr); fl.lineTo(fw / 2, fh - fr);
+      fl.quadraticCurveTo(fw / 2, fh, fw / 2 - fr, fh); fl.lineTo(-fw / 2 + fr, fh); fl.quadraticCurveTo(-fw / 2, fh, -fw / 2, fh - fr);
+      fl.lineTo(-fw / 2, fr); fl.quadraticCurveTo(-fw / 2, 0, -fw / 2 + fr, 0);
+      const flM = new THREE.Mesh(new THREE.ExtrudeGeometry(fl, { depth: T, bevelEnabled: false }), M.inox);
+      flM.position.set(xe + T / 2, top40 - TH - 0.5, W / 2); flM.castShadow = true; S.add(flM);
+      const hex = new THREE.CylinderGeometry(0.65, 0.65, 0.5, 6); hex.rotateX(Math.PI / 2);
+      for (const dx of [-2.6, 2.6]) { const b = new THREE.Mesh(hex, M.steel); b.position.set(xe + dx, top40 - TH / 2 + 0.25, W / 2 + T + 0.25); S.add(b); }
+      // caixa redonda de inox (torneada, cantos arredondados) com bucha de nylon 30 × 3 mm por dentro
+      const hz = sleeve(true); hz.rotation.z = Math.PI / 2; hz.position.set(xe, vC, PIV.z); S.add(hz);  // tubo soldado na orelha, tamponado na ponta
+      // anel de trava arredondado depois da caixa
+    }
+    parts.barrier = bar;
+    parts.guardYt = yt;
+    parts.PIV = PIV;
+
+    mark('support');
+
+    // ===== MECANISMO EM L: 4 pinhões, corrente ISO 083 (1/2" × 3/16"), atuador LINAK 100 mm =====
+    // coordenadas do desenho (cm), origem no pinhão ③; X do desenho → para dentro da cama (−z)
+    const mech = new THREE.Group();
+    mech.position.set(MECH_X, PIV.y - 16, PIV.z);
+    mech.rotation.y = Math.PI / 2;                    // local x → −z do mundo, local z → +x (para fora)
+    bed.add(mech);
+    const p = 1.27;
+    const dp = n => p / Math.sin(Math.PI / n);
+    const SP = [
+      { name: '① barreira', n: 15, c: [0, 16], d: 1 },
+      { name: '③ retorno', n: 12, c: [0, 0], d: 1 },
+      { name: '④ esticador', n: 12, c: [18.4, 0], d: 1 },
+      { name: '② desvio', n: 9, c: [1, 6.5], d: -1 }
+    ];
+    SP.forEach(s => { s.r = dp(s.n) / 2; s.ro = p * (0.6 + 1 / Math.tan(Math.PI / s.n)) / 2; });
+    // rasgo oblongo do esticador
+    const slot = box(2.4, 1.1, 0.1, M.black, 18.4, 0, 0.65, mech);
+    // parafusos da base direto na chapa da cama (sem espaçador)
+    for (const [x, y] of [[3, 2], [12, 1], [19, -8.4], [29, -8.4], [-1, 11]]) {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.45, 6), M.steel); st.rotation.x = Math.PI / 2; st.position.set(x, y, 0.6 + 0.22); mech.add(st);
+    }
+    // pinhões
+    const sprocketMat = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, roughness: 0.3, metalness: 0.9 });
+    const greenMat = new THREE.MeshStandardMaterial({ color: 0x8fbf8f, roughness: 0.35, metalness: 0.6 });
+    const orangeMat = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 0.35, metalness: 0.6 });
+    // perfil de dente real: assento redondo do rolo entre os dentes e ponta arredondada (mínimo suave)
+    function sprocketGeo(n) {
+      const rp = dp(n) / 2, ro = p * (0.6 + 1 / Math.tan(Math.PI / n)) / 2, rs = 0.41, k = 0.14;
+      const smin = (a, b) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
+      const pts = [], N = n * 40;
+      for (let i = 0; i < N; i++) {
+        const th = (i / N) * Math.PI * 2;
+        const j = Math.round((th / (2 * Math.PI)) * n - 0.5), ph = (j + 0.5) * 2 * Math.PI / n; // assento mais próximo
+        const t0 = rp * Math.cos(th - ph), d = rp * Math.abs(Math.sin(th - ph));
+        const r1 = d < rs ? t0 - Math.sqrt(rs * rs - d * d) : Infinity;
+        const r = smin(ro, Math.min(r1, ro + 1));
+        pts.push(new THREE.Vector2(r * Math.cos(th), r * Math.sin(th)));
+      }
+      const sh = new THREE.Shape(pts);
+      const hole = new THREE.Path(); hole.absarc(0, 0, 0.8, 0, Math.PI * 2, true); sh.holes.push(hole);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.6, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2, curveSegments: 24 });
+      g.translate(0, 0, -0.3);
+      return g;
+    }
+    const CZ = 2.6;                                    // plano da corrente/atuador: 20 mm da chapa base (máx. pedido)
+    SP.forEach((s, i) => {
+      const m = new THREE.Mesh(sprocketGeo(s.n), i === 0 ? orangeMat : i === 3 ? greenMat : sprocketMat);
+      m.position.set(s.c[0], s.c[1], CZ); m.castShadow = true; m.userData.part = ['p1', 'p3', 'p4', 'p2'][i]; mech.add(m);
+      const ax = cyl(0.8, CZ + 0.8, M.steel, mech); ax.rotation.x = Math.PI / 2; ax.position.set(s.c[0], s.c[1], (CZ + 0.8) / 2);
+      const nut = cyl(1.2, 0.5, M.black, mech); nut.rotation.x = Math.PI / 2; nut.position.set(s.c[0], s.c[1], CZ + 0.7);
+      s.mesh = m;
+    });
+    mark('axes');
+    // mancal do eixo da barreira na base
+    // caixa redonda com bucha de nylon 30 × 3 mm do lado das correntes (eixo da peça → +z, para fora)
+    const brg = sleeve(false); brg.rotation.x = Math.PI / 2; brg.position.set(0, 16, -0.3); mech.add(brg); // tubo soldado atravessando a chapa: 3 mm atrás, 16 mm à frente
+
+    // caminho da corrente (tangentes + arcos) — calculado uma vez
+    const chain = chainPath(SP);
+    const NL = 68;
+    const rollerGeo = new THREE.CylinderGeometry(0.3875, 0.3875, 0.79, 20); rollerGeo.rotateX(Math.PI / 2);
+    // placa da corrente em "8": pontas redondas e cintura, como a ISO 083 real
+    const plateShape = (() => {
+      const h = p / 2, R = 0.55, w = 0.36, sh = new THREE.Shape();
+      sh.moveTo(-h, R); sh.quadraticCurveTo(0, w, h, R);
+      sh.absarc(h, 0, R, Math.PI / 2, -Math.PI / 2, true);
+      sh.quadraticCurveTo(0, -w, -h, -R);
+      sh.absarc(-h, 0, R, -Math.PI / 2, Math.PI / 2, true);
+      return sh;
+    })();
+    const plateGeo = new THREE.ExtrudeGeometry(plateShape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 16 });
+    plateGeo.translate(0, 0, -0.06);
+    const pinGeo = new THREE.CylinderGeometry(0.2, 0.2, 1.42, 12); pinGeo.rotateX(Math.PI / 2);
+    const pins = new THREE.InstancedMesh(pinGeo, M.steel, NL);
+    const rollers = new THREE.InstancedMesh(rollerGeo, M.steel, NL);
+    const platesIn = new THREE.InstancedMesh(plateGeo, M.steel, NL * 2);
+    rollers.castShadow = platesIn.castShadow = true;
+    rollers.userData.part = platesIn.userData.part = pins.userData.part = 'chaine';
+    mech.add(rollers, platesIn, pins);
+
+    // atuador LINAK 12 V 750 N, curso 100 mm, sobre o ramo inferior
+    const yRod = -5.6;
+    const body = box(14, 3, 3.2, M.black, 23, yRod, CZ, mech);
+    box(3, 2.6, 2.6, M.black, 24, yRod - 2.4, CZ, mech);  // caixa do motor
+    const clevis = cyl(0.5, 3.6, M.steel, mech); clevis.rotation.x = Math.PI / 2; clevis.position.set(31, yRod, CZ);
+    box(1.6, 3, 0.4, M.steel, 31, yRod, CZ - 1.8, mech);
+    box(1.6, 3, 0.4, M.steel, 31, yRod, CZ + 1.8, mech);
+    const rod = cyl(0.5, 1, M.steel, mech);
+    const tube = cyl(1.1, 4, M.black, mech); tube.rotation.z = Math.PI / 2; tube.position.set(14, yRod, CZ);
+    const link = box(0.8, 1, 0.8, M.steel, 0, 0, CZ, mech);
+    const clamp = box(2, 1.2, 1.4, M.metal, 0, 0, CZ, mech);
+    const linak = box(4.6, 2.2, 0.1, M.plastic, 23, yRod + 0.1, CZ + 1.65, mech); // etiqueta
+    mark('verin');
+    // base de chapa (6 mm): corte acompanhando a corrente, 20 mm por fora de tudo (pinhões, corrente, atuador, mancal)
+    // recorte: onde o colchão (sobra de 30 mm) encostaria, com 3 mm de folga
+    const cut = [PIV.z - (W / 2 - 0.5) - 0.3, (H + SURF) - (PIV.y - 16) - 0.3], CT = 0.15;
+    const [outPts, inPts] = mechOutline(SP, chain,
+      [[16, yRod - 1.5, 30, yRod + 1.5], [22.5, yRod - 3.7, 25.5, yRod - 1.1], [30.2, yRod - 1.5, 31.8, yRod + 1.5]],
+      [[4, yRod, 16, yRod, 0.5], [0, 16, 0, 16, 2.1]],
+      [[2, cut], [2 - CT, [cut[0] - CT, cut[1] - CT]]]);
+    const outline = new THREE.Shape(outPts);
+    const baseGeo = new THREE.ExtrudeGeometry(outline, { depth: 0.6, bevelEnabled: false });
+    const basePl = new THREE.Mesh(baseGeo, M.inox); basePl.castShadow = basePl.receiveShadow = true; basePl.userData.part = 'platine'; mech.add(basePl);
+    // CAPA DE PROTEÇÃO das engrenagens: chapa 1,5 mm no mesmo contorno da base, 50 mm de largura (fundo)
+    const capot = new THREE.Group(); mech.add(capot);
+    const CAP = 5.0;                                   // 50 mm medidos da frente da chapa base
+    const wallShape = new THREE.Shape(outPts); wallShape.holes.push(new THREE.Path([...inPts].reverse()));
+    const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: CAP - CT, bevelEnabled: false }), M.inox);
+    wall.position.z = 0.6; wall.castShadow = true; wall.userData.part = 'capot'; capot.add(wall);
+    const face = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(outPts), { depth: CT, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.08, bevelSegments: 2 }), M.inox);
+    face.position.z = 0.6 + CAP - CT; face.castShadow = true; face.userData.part = 'capot'; capot.add(face);
+    const capScrew = new THREE.Mesh(lathe(filletPts([[0, 0], [0.6, 0], [0.6, 0.12, 0.1], [0, 0.3]]), 24), M.steel); capScrew.rotation.x = Math.PI / 2;
+    for (const [x, y] of [[3, 2], [12, 1], [19, -8.4], [29, -8.4], [-1, 11]]) {          // fixada nos mesmos 5 pontos
+      const sc = capScrew.clone(); sc.position.set(x, y, 0.6 + CAP); sc.userData.part = 'capot'; capot.add(sc);
+      const st = cyl(0.45, CAP - CT, M.steel, capot); st.rotation.x = Math.PI / 2; st.position.set(x, y, 0.6 + (CAP - CT) / 2); st.userData.part = 'capot';
+    }
+    parts.capot = capot;
+    parts.mech = { SP, chain, rollers, platesIn, pins, rod, link, clamp, yRod, CZ, NL };
+  }
+
+  // colchão
+  const mat = buildMattress(W);
+  bed.add(mat.mesh);
+  parts.mat = mat;
+  mark('matelas');
+  applyColors();
+
+  Object.assign(parts, { back, seat, thigh, leg, W });
+  pose(true);
+}
+
+// ---------- colchão que dobra com o estrado ----------
+function buildMattress(W) {
+  const L = LEN.back + LEN.seat + LEN.thigh + LEN.leg + 2 + 6; // +60 mm nos pés
+  const w = W - 1, r = 5;
+  let g = new THREE.BoxGeometry(L, MAT_T, w, 160, 6, 14);
+  g.translate(-LEN.back - 1 + L / 2, MAT_T / 2, 0);
+  const p = g.attributes.position;
+  const min = new THREE.Vector3(-LEN.back - 1, 0, -w / 2), max = new THREE.Vector3(-LEN.back - 1 + L, MAT_T, w / 2);
+  const v = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    c.set(THREE.MathUtils.clamp(v.x, min.x + r, max.x - r), THREE.MathUtils.clamp(v.y, min.y + r, max.y - r), THREE.MathUtils.clamp(v.z, min.z + r, max.z - r));
+    const d = v.clone().sub(c);
+    if (d.lengthSq() > 1e-6) v.copy(c).add(d.setLength(r));
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.deleteAttribute('normal'); g.deleteAttribute('uv');
+  g = mergeVertices(g, 0.01);
+  const rest = g.attributes.position.array.slice();
+  const mesh = new THREE.Mesh(g, M.fabric);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return { mesh, rest };
+}
+
+function deckPoint(u, a, b, c) {
+  if (u < 0) return [u * Math.cos(a), H - u * Math.sin(a)];
+  if (u < LEN.seat) return [u, H];
+  const k = LEN.seat, t = LEN.seat + LEN.thigh;
+  if (u < t) return [k + (u - k) * Math.cos(b), H + (u - k) * Math.sin(b)];
+  const kx = k + LEN.thigh * Math.cos(b), ky = H + LEN.thigh * Math.sin(b);
+  return [kx + (u - t) * Math.cos(c), ky + (u - t) * Math.sin(c)];
+}
+
+function bendMattress(a, b, c) {
+  const { mesh, rest } = parts.mat;
+  const pos = mesh.geometry.attributes.position;
+  const R = 8, S = 5, cache = new Map();
+  const smooth = u => {
+    const key = Math.round(u * 20);
+    if (cache.has(key)) return cache.get(key);
+    let x = 0, y = 0;
+    for (let i = -S; i <= S; i++) { const q = deckPoint(u + (i / S) * R, a, b, c); x += q[0]; y += q[1]; }
+    const out = [x / (2 * S + 1), y / (2 * S + 1)];
+    cache.set(key, out); return out;
+  };
+  for (let i = 0; i < pos.count; i++) {
+    const u = rest[i * 3], h = rest[i * 3 + 1] + SURF, z = rest[i * 3 + 2];
+    const p0 = smooth(u - 1), p1 = smooth(u + 1), p = smooth(u);
+    let tx = p1[0] - p0[0], ty = p1[1] - p0[1];
+    const l = Math.hypot(tx, ty); tx /= l; ty /= l;
+    pos.setXYZ(i, p[0] - ty * h, p[1] + tx * h, z);
+  }
+  pos.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
+  mesh.geometry.computeBoundingSphere();
+}
+
+// ---------- corrente: tangentes entre pinhões + arcos ----------
+function chainPath(SP) {
+  const n = SP.length, tan = [];
+  for (let i = 0; i < n; i++) {
+    const A = SP[i], B = SP[(i + 1) % n];
+    const Dx = B.c[0] - A.c[0], Dy = B.c[1] - A.c[1], L = Math.hypot(Dx, Dy), phi = Math.atan2(Dy, Dx);
+    const k = B.r * B.d - A.r * A.d;
+    let best;
+    for (const sg of [1, -1]) {
+      const al = phi + sg * Math.acos(k / L), w = [Math.cos(al), Math.sin(al)], u = [w[1], -w[0]];
+      if (u[0] * Dx + u[1] * Dy > 0) best = { w };
+    }
+    const nA = [-A.d * best.w[0], -A.d * best.w[1]], nB = [-B.d * best.w[0], -B.d * best.w[1]];
+    tan.push({ a: Math.atan2(nA[1], nA[0]), b: Math.atan2(nB[1], nB[0]) });
+  }
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const S = SP[i], aIn = tan[(i - 1 + n) % n].b, aOut = tan[i].a;
+    let sweep = (aOut - aIn) * S.d; sweep = ((sweep % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    S.wrap = sweep * 180 / Math.PI;
+    const steps = Math.max(4, Math.ceil(sweep / 0.05));
+    for (let j = 0; j <= steps; j++) {
+      const a = aIn + S.d * sweep * j / steps;
+      pts.push([S.c[0] + S.r * Math.cos(a), S.c[1] + S.r * Math.sin(a)]);
+    }
+  }
+  pts.push(pts[0]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = cum[cum.length - 1];
+  const at = s => {
+    s = ((s % L) + L) % L;
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+    const t = (s - cum[lo]) / (cum[hi] - cum[lo] || 1);
+    return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * t, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * t];
+  };
+  return { L, at, pts };
+}
+
+// contorno da base: tudo o que está a até 'off' cm da corrente, dos pinhões e do atuador
+// (mais o miolo da corrente), traçado por marching squares → corte acompanha a corrente
+function mechOutline(SP, chain, rects, segs, levels) {   // levels: [[afastamento, recorte], ...] → um contorno por nível
+  const poly = chain.pts, distSeg = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+    let t = ((px - ax) * dx + (py - ay) * dy) / l2; t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+  };
+  const inside = (x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const f = (x, y) => {
+    if (inside(x, y)) return -5;
+    let d = Infinity;
+    for (let i = 1; i < poly.length; i += 1) d = Math.min(d, distSeg(x, y, ...poly[i - 1], ...poly[i]) - 0.48);
+    for (const s of SP) d = Math.min(d, Math.hypot(x - s.c[0], y - s.c[1]) - s.ro);
+    for (const [x0, y0, x1, y1] of rects) d = Math.min(d, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) - (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? 1 : 0));
+    for (const [ax, ay, bx, by, r] of segs) d = Math.min(d, distSeg(x, y, ax, ay, bx, by) - r);
+    return d;
+  };
+  const h = 0.25, X0 = -9, X1 = 37, Y0 = -13, Y1 = 24, nx = Math.ceil((X1 - X0) / h), ny = Math.ceil((Y1 - Y0) / h);
+  const base = []; for (let j = 0; j <= ny; j++) { const row = []; for (let i = 0; i <= nx; i++) row.push(f(X0 + i * h, Y0 + j * h)); base.push(row); }
+  const P = (i, j) => [X0 + i * h, Y0 + j * h];
+  const lerp = (a, b, va, vb) => { const t = va / (va - vb); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+  return levels.map(([off, cut]) => {
+    const v = base.map((row, j) => row.map((d, i) => {
+      const [x, y] = P(i, j);
+      if (cut && x > cut[0] && y > cut[1]) return Math.min(x - cut[0], y - cut[1]) + 1e-3; // recorte livre para o colchão
+      return d - off;
+    }));
+    const segsOut = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], val = c.map(([a, b]) => v[b][a]);
+      const e = [];
+      for (let k = 0; k < 4; k++) { const a = val[k], b = val[(k + 1) % 4]; if ((a < 0) !== (b < 0)) e.push(lerp(P(...c[k]), P(...c[(k + 1) % 4]), a, b)); }
+      if (e.length === 2) segsOut.push(e); else if (e.length === 4) { segsOut.push([e[0], e[1]], [e[2], e[3]]); }
+    }
+    const key = p => p[0].toFixed(3) + ',' + p[1].toFixed(3), adj = new Map();
+    for (const [a, b] of segsOut) for (const [p1, p2] of [[a, b], [b, a]]) { const k = key(p1); if (!adj.has(k)) adj.set(k, []); adj.get(k).push(p2); }
+    const used = new Set(); let best = [];
+    for (const [a] of segsOut) {
+      if (used.has(key(a))) continue;
+      const loop = [a]; used.add(key(a)); let cur = a;
+      for (;;) {
+        const nb = (adj.get(key(cur)) || []).find(q => !used.has(key(q)));
+        if (!nb) break; used.add(key(nb)); loop.push(nb); cur = nb;
+      }
+      if (loop.length > best.length) best = loop;
+    }
+    return best.filter((_, i) => i % 2 === 0).map(([x, y]) => new THREE.Vector2(x, y));
+  });
+}
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+function poseMech() {
+  const M_ = parts.mech, th = THREE.MathUtils.degToRad(cur.guard);
+  parts.capot.position.z = cur.cover * 30;          // capa afastada 300 mm para fora quando aberta
+  parts.barrier.rotation.x = th;
+  const r1 = M_.SP[0].r, travel = th * r1;                 // corrente anda o arco do pinhão ① (cm)
+  const step = M_.chain.L / M_.NL;
+  const P = [];
+  for (let k = 0; k <= M_.NL; k++) P.push(M_.chain.at(k * step + travel));
+  for (let k = 0; k < M_.NL; k++) {
+    const [x, y] = P[k];
+    _m.makeTranslation(x, y, M_.CZ); M_.rollers.setMatrixAt(k, _m); M_.pins.setMatrixAt(k, _m);
+    const [x2, y2] = P[k + 1], ang = Math.atan2(y2 - y, x2 - x);
+    _q.setFromEuler(_e.set(0, 0, ang)); _s.set(1, 1, 1);
+    const off = k % 2 ? 0.6 : 0.46;                       // elos externos e internos alternados
+    for (const side of [0, 1]) {
+      _v.set((x + x2) / 2, (y + y2) / 2, M_.CZ + (side ? off : -off));
+      _m.compose(_v, _q, _s); M_.platesIn.setMatrixAt(k * 2 + side, _m);
+    }
+  }
+  // cada pinhão gira para que um assento fique exatamente sob um rolo da corrente
+  M_.SP.forEach(s => {
+    let best = null, bd = 1e9;
+    for (const [x, y] of P) { const e = Math.abs(Math.hypot(x - s.c[0], y - s.c[1]) - s.r); if (e < bd) { bd = e; best = [x, y]; } }
+    const tooth = 2 * Math.PI / s.n, a = Math.atan2(best[1] - s.c[1], best[0] - s.c[0]) - 0.5 * tooth;
+    s.mesh.rotation.z = a;
+  });
+  M_.rollers.instanceMatrix.needsUpdate = M_.platesIn.instanceMatrix.needsUpdate = M_.pins.instanceMatrix.needsUpdate = true;
+  // engate no ramo inferior: X = 40 mm (12 h, atuador estendido) → ≈ 136 mm (6 h, recolhido)
+  const xe = 4 + travel, yc = -M_.SP[1].r;
+  M_.clamp.position.set(xe, yc, M_.CZ);
+  M_.link.position.set(xe, (yc + M_.yRod) / 2, M_.CZ); M_.link.scale.y = Math.abs(yc - M_.yRod);
+  rodBetween(M_.rod, new THREE.Vector3(xe, M_.yRod, M_.CZ), new THREE.Vector3(16, M_.yRod, M_.CZ));
+  // folga até o chão (ponto mais baixo da grade)
+  const pivotY = parts.PIV.y + bed.position.y;
+  const low = pivotY + Math.min(-1.65, parts.guardYt * Math.cos(th) - 1.65);
+  const mm = Math.round(low * 10);
+  const el = $('clear');
+  el.textContent = mm > 5 ? `Folga da grade até o chão: ${mm} mm` : `Atenção: a grade encosta no chão (${mm} mm). Suba a cama antes de descer a grade.`;
+  el.style.color = mm > 5 ? '' : 'var(--acc)';
+  el.style.fontWeight = mm > 5 ? '' : '600';
+}
+
+// ---------- pose ----------
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+function pose() {
+  bed.position.y = (cur.lift - 300) / 10;
+  const STRUT = 26; // comprimento da perna inclinada (cm)
+  for (const l of parts.legs) {
+    const top = new THREE.Vector3(l.x, 12 + bed.position.y, l.z);
+    const dy = top.y - 2.7;
+    const dx = Math.sqrt(Math.max(0, STRUT * STRUT - dy * dy));
+    const bot = new THREE.Vector3(l.x + l.dir * dx, 2.7, l.z);
+    rodBetween(l.strut, top, bot);
+    l.foot.position.set(bot.x, 0.75, l.z);
+    l.pad.position.set(bot.x, 2.1, l.z);
+  }
+  const a = THREE.MathUtils.degToRad(cur.head);
+  const b = THREE.MathUtils.degToRad(cur.legs);
+  const c = -b * 0.4;
+  parts.back.rotation.z = -a;
+  parts.thigh.rotation.z = b;
+  parts.leg.rotation.z = c - b;
+
+  // atuadores: do motor até a ponta das alavancas
+  parts.back.updateMatrix(); parts.thigh.updateMatrix();
+  const lb = new THREE.Vector3(0, -14, -6).applyMatrix4(parts.back.matrix);
+  const lt = new THREE.Vector3(0, -14, 6).applyMatrix4(parts.thigh.matrix);
+  const mb = new THREE.Vector3(7, 16, -6), mt = new THREE.Vector3(23, 16, 6);
+  actuator(parts.tubeBack, parts.rodBack, mb, lb);
+  actuator(parts.tubeThigh, parts.rodThigh, mt, lt);
+
+  poseMech();
+  parts.mat.mesh.visible = state.showMat;
+  if (state.showMat) bendMattress(a, b, c);
+}
+function actuator(tube, rod, from, to) {
+  const dir = tmpA.subVectors(to, from).normalize();
+  const mid = tmpB.copy(from).addScaledVector(dir, 6);
+  rodBetween(tube, from.clone(), mid.clone());
+  rodBetween(rod, mid.clone(), to.clone());
+}
+
+// ---------- interface ----------
+const $ = id => document.getElementById(id);
+const PRESETS = [['Plano', 0, 0, 300], ['Leitura', 50, 10, 300], ['TV', 38, 22, 300], ['Relax', 25, 30, 300], ['Alta', 0, 0, 450]];
+$('presets').innerHTML = PRESETS.map(([n], i) => `<button data-i="${i}">${n}</button>`).join('');
+function setTarget(h, l, z = state.lift) {
+  state.head = h; state.legs = l; state.lift = z;
+  $('head').value = h; $('legs').value = l; $('lift').value = z;
+  $('headOut').textContent = h + '°'; $('legsOut').textContent = l + '°'; $('liftOut').textContent = z + ' mm';
+  document.querySelectorAll('#presets button').forEach(b => { const p = PRESETS[b.dataset.i]; b.classList.toggle('on', p[1] === h && p[2] === l && p[3] === z); });
+  save();
+}
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { demo = false; const p = PRESETS[b.dataset.i]; setTarget(p[1], p[2], p[3]); } });
+$('head').addEventListener('input', e => { demo = false; setTarget(+e.target.value, state.legs); });
+$('legs').addEventListener('input', e => { demo = false; setTarget(state.head, +e.target.value); });
+$('lift').addEventListener('input', e => { demo = false; setTarget(state.head, state.legs, +e.target.value); });
+function setGuard(g) {
+  state.guard = g; $('guard').value = g;
+  const h = g < 45 ? '12 h' : g < 135 ? '9 h' : '6 h';
+  $('guardOut').textContent = `${g}° · ${h}`;
+  save();
+}
+$('guard').addEventListener('input', e => setGuard(+e.target.value));
+$('gUp').addEventListener('click', () => setGuard(0));
+$('gDown').addEventListener('click', () => setGuard(180));
+function setCover(v) { state.cover = v; $('coverBtn').textContent = v ? 'Fechar a capa das engrenagens' : 'Afastar a capa das engrenagens'; $('coverBtn').classList.toggle('on', !!v); save(); }
+$('coverBtn').addEventListener('click', () => setCover(state.cover ? 0 : 1));
+$('mechView').addEventListener('click', () => { controls.target.set(122, 32, 32); camera.position.set(215, 55, 95); });
+$('cols').addEventListener('change', e => { state.colors = e.target.checked; applyColors(); save(); });
+$('mat').addEventListener('change', e => { state.showMat = e.target.checked; pose(); save(); });
+
+function spin(deg) {
+  const off = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(deg));
+  camera.position.copy(controls.target).add(off);
+}
+$('rotL').addEventListener('click', () => spin(45));
+$('rotR').addEventListener('click', () => spin(-45));
+
+let demo = false, demoStep = 0;
+$('motor').addEventListener('click', () => { demo = !demo; demoStep = 0; $('motor').classList.toggle('on', demo); if (demo) setTarget(...PRESETS[1].slice(1)); });
+
+function save() { window.claude?.hot?.snapshot?.(() => ({ ...state })); }
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+
+// ---------- laço ----------
+const SPEED = { head: 14, legs: 14, lift: 20, guard: 18, cover: 1.2 }; // graus/s e mm/s, como motores reais
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  let moved = false;
+  for (const k of ['head', 'legs', 'lift', 'guard', 'cover']) {
+    const d = state[k] - cur[k];
+    if (Math.abs(d) > 0.01) { cur[k] += Math.sign(d) * Math.min(Math.abs(d), SPEED[k] * dt); moved = true; }
+  }
+  if (moved) pose();
+  else if (demo) { demoStep = (demoStep + 1) % PRESETS.length; const p = PRESETS[(demoStep + 1) % PRESETS.length]; setTarget(p[1], p[2], p[3]); }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+function start(d = {}) {
+  Object.assign(state, d, { width: 89 }); // 890 mm por fora, fixo
+  cur.head = state.head; cur.legs = state.legs; cur.lift = state.lift; cur.guard = state.guard; cur.cover = state.cover;
+  $('mat').checked = state.showMat; $('cols').checked = state.colors;
+  build(state.width);
+  setTarget(state.head, state.legs, state.lift);
+  setGuard(state.guard); setCover(state.cover);
+  resize();
+  $('load').remove();
+  requestAnimationFrame(tick);
+}
+// modo de captura (só local): ?render=1&cam=x,y,z&tgt=x,y,z&guard=..&lift=..&head=..&legs=..&mat=0
+const Q = new URLSearchParams(location.search);
+if (Q.has('render')) {
+  document.querySelector('aside').style.display = 'none';
+  document.documentElement.dataset.theme = 'light'; document.body.style.background = '#ffffff';
+  const num = k => Q.has(k) ? +Q.get(k) : undefined;
+  const d = { colors: Q.get('colors') !== '0', showMat: Q.get('mat') !== '0' };
+  for (const k of ['guard', 'lift', 'head', 'legs', 'cover']) if (Q.has(k)) d[k] = num(k);
+  start(d);
+  const v = k => Q.get(k).split(',').map(Number);
+  controls.target.set(...v('tgt')); camera.position.set(...v('cam'));
+  if (Q.has('fov')) { camera.fov = num('fov'); camera.updateProjectionMatrix(); }
+  pose(); controls.update();
+} else window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
