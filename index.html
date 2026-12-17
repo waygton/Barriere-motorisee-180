@@ -32,44 +32,61 @@ select{font-size:16px}
 .check input{width:20px;height:20px;accent-color:var(--acc)}
 #legend{list-style:none;margin:6px 0 0;padding:0;font-size:13px;columns:2;column-gap:12px}#legend li{display:flex;gap:6px;align-items:center;break-inside:avoid;margin:2px 0}#legend i{flex:none;width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
 small{display:block;margin-top:12px;color:var(--mute);font-size:13px}
+.lang{display:flex;gap:6px;justify-content:flex-end;margin:-4px 0 6px}.lang button{min-height:36px;padding:0 12px;font-weight:600}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
-@media(max-width:600px){aside{top:auto;bottom:12px;left:12px;width:calc(100% - 24px);max-height:46%;padding:14px}h1{font-size:22px}}
+#fold{display:none}
+@media(max-width:600px){
+aside{top:auto;bottom:8px;left:8px;width:calc(100% - 16px);max-height:28%;padding:8px 12px 10px;border-radius:12px}
+h1{font-size:17px;margin:0;padding-right:150px;min-height:32px}
+aside>p[data-t=intro]{display:none}
+.lang{margin:0;position:absolute;right:12px;top:6px}.lang button{min-height:32px;padding:0 10px;font-size:13px}
+#fold{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;font-size:13px;position:absolute;right:104px;top:6px}
+label{font-size:14px;margin-top:6px}
+input[type=range]{height:32px}
+.row{gap:6px;margin-top:6px}
+button{min-height:38px;font-size:14px;padding:0 10px}
+.check{min-height:36px;margin-top:2px;font-size:14px}
+small{font-size:12px}
+aside.min{max-height:none;overflow:hidden}aside.min>*:not(.lang):not(h1):not(#fold){display:none}
+}
 </style>
 </head>
 <body>
 <div id="view"></div>
-<div id="load">Carregando modelo 3D…</div>
+<div id="load" data-t="load">Carregando modelo 3D…</div>
 <aside>
-  <h1>Cama articulada motorizada</h1>
-  <p>Base em metalon 40×20, estrado de ripas, motor duplo e colchão. Arraste para girar em qualquer ângulo, role para aproximar no ponto do mouse, botão direito para mover.</p>
+  <div class="lang" role="group" aria-label="Idioma / Langue"><button data-lang="pt">PT</button><button data-lang="fr">FR</button></div>
+  <button id="fold" aria-expanded="true">▾</button>
+  <h1 data-t="title">Cama articulada motorizada</h1>
+  <p data-t="intro">Base em metalon 40×20, estrado de ripas, motor duplo e colchão. Arraste para girar em qualquer ângulo, role para aproximar no ponto do mouse, botão direito para mover.</p>
 
-  <label for="head">Cabeceira <output id="headOut">0°</output></label>
+  <label for="head"><span data-t="head">Cabeceira</span> <output id="headOut">0°</output></label>
   <input id="head" type="range" min="0" max="65" value="0">
 
-  <label for="legs">Pés <output id="legsOut">0°</output></label>
+  <label for="legs"><span data-t="legs">Pés</span> <output id="legsOut">0°</output></label>
   <input id="legs" type="range" min="0" max="35" value="0">
 
-  <label for="lift">Altura da base <output id="liftOut">300 mm</output></label>
+  <label for="lift"><span data-t="lift">Altura da base</span> <output id="liftOut">300 mm</output></label>
   <input id="lift" type="range" min="300" max="450" step="5" value="300">
 
-  <label for="guard">Grade lateral (giro) <output id="guardOut">0° · 12 h</output></label>
+  <label for="guard"><span data-t="guard">Grade lateral (giro)</span> <output id="guardOut">0° · 12 h</output></label>
   <input id="guard" type="range" min="0" max="180" value="0">
-  <div class="row"><button id="gUp">▲ Grade em cima (12 h)</button><button id="gDown">▼ Grade embaixo (6 h)</button></div>
+  <div class="row"><button id="gUp" data-t="gUp">▲ Grade em cima (12 h)</button><button id="gDown" data-t="gDown">▼ Grade embaixo (6 h)</button></div>
   <p id="clear" style="margin:8px 0 0"></p>
 
   <div class="row" id="presets"></div>
-  <div class="row"><button id="rotL">⟲ 45°</button><button id="rotR">⟳ 45°</button><button id="mechView">Ver mecanismo</button></div>
-  <label for="cover">Capa das engrenagens (afastar) <output id="coverOut">0 mm · fechada</output></label>
+  <div class="row"><button id="rotL">⟲ 45°</button><button id="rotR">⟳ 45°</button><button id="mechView" data-t="mechView">Ver mecanismo</button></div>
+  <label for="cover"><span data-t="cover">Capa das engrenagens (afastar)</span> <output id="coverOut">0 mm · fechada</output></label>
   <input id="cover" type="range" min="0" max="300" step="5" value="0">
   <div class="row"><button id="coverBtn">Afastar a capa das engrenagens</button></div>
-  <div class="row"><button id="motor">▲▼ Demonstrar motor da grade (180°)</button></div>
+  <div class="row"><button id="motor" data-t="motor">▲▼ Demonstrar motor da grade (180°)</button></div>
 
-  <label class="check" for="mat"><input id="mat" type="checkbox" checked> Mostrar colchão</label>
-  <label class="check" for="cols"><input id="cols" type="checkbox" checked> Cores por peça (cama em cinza, grade em inox)</label>
+  <label class="check" for="mat"><input id="mat" type="checkbox" checked> <span data-t="mat">Mostrar colchão</span></label>
+  <label class="check" for="cols"><input id="cols" type="checkbox" checked> <span data-t="cols">Cores por peça (cama em cinza, grade em inox)</span></label>
   <ul id="legend"></ul>
 
-  <small>Grade lateral em tubo redondo Ø33 mm, 1400 × 380 mm fora a fora, começando 100 mm acima do metalon, rente aos pés. Proteção nos pés: chapa lisa de inox em U: 890 × 120 mm na frente e abas de 150 mm nas laterais com corte em ângulo, afastada 20 mm, com reforço dobrado no topo, presa no metalon. Medida fixa: 890 × 2000 mm por fora, metalon 40×20. Topo da base sobe de 300 a 450 mm do chão pelo controle.</small>
-  <small>Mecanismo nos pés: atuador LINAK 12 V 750 N (curso 100 mm) puxa a corrente ISO 083 (1/2", 68 elos) por 4 pinhões (15, 9, 12, 12 dentes); o pinhão de 15 dentes gira o eixo da grade 180°.</small>
+  <small data-t="info1">Grade lateral em tubo redondo Ø33 mm, 1400 × 380 mm fora a fora, começando 100 mm acima do metalon, rente aos pés. Proteção nos pés: chapa lisa de inox em U: 890 × 120 mm na frente e abas de 150 mm nas laterais com corte em ângulo, afastada 20 mm, com reforço dobrado no topo, presa no metalon. Medida fixa: 890 × 2000 mm por fora, metalon 40×20. Topo da base sobe de 300 a 450 mm do chão pelo controle.</small>
+  <small data-t="info2">Mecanismo nos pés: atuador LINAK 12 V 750 N (curso 100 mm) puxa a corrente ISO 083 (1/2", 68 elos) por 4 pinhões (15, 9, 12, 12 dentes); o pinhão de 15 dentes gira o eixo da grade 180°.</small>
 </aside>
 
 <script type="importmap">
@@ -87,7 +104,8 @@ const LEN = { back: 80, seat: 30, thigh: 40, leg: 45 };
 const SURF = 4.5;           // topo das ripas acima do eixo
 const MAT_T = 18;           // espessura do colchão
 
-const state = { head: 0, legs: 0, lift: 300, guard: 0, cover: 0, showMat: true, colors: true, width: 89 };
+const state = { head: 0, legs: 0, lift: 300, guard: 0, cover: 0, showMat: true, colors: true, width: 89, lang: 'pt' };
+const L = () => state.lang === 'fr' ? 1 : 0;   // índice do idioma: 0 = português, 1 = francês
 const cur = { head: 0, legs: 0, lift: 300, guard: 0, cover: 0 };
 
 // ---------- cena ----------
@@ -378,7 +396,7 @@ function applyColors() {
   if (lg) {
     lg.hidden = !state.colors;
     const BED = ['cadre', 'quadro', 'pes', 'patins', 'sommier', 'lattes', 'embouts', 'moteur', 'telecommande'];
-    const rows = [['Cama existente (estrutura, pés, estrado, motor)', '#8e9196'], ...Object.entries(PARTS).filter(([k]) => !BED.includes(k)).map(([, [pt, , c]]) => [pt, c])];
+    const rows = [[['Cama existente (estrutura, pés, estrado, motor)', 'Lit existant (structure, pieds, sommier, moteur)'][L()], '#8e9196'], ...Object.entries(PARTS).filter(([k]) => !BED.includes(k)).map(([, [pt, fr, c]]) => [L() ? fr : pt, c])];
     lg.innerHTML = rows.map(([pt, c]) => `<li><i style="background:${c || 'linear-gradient(135deg,#eef0f3,#9aa1a9)'}"></i>${pt}</li>`).join('');
   }
 }
@@ -890,7 +908,8 @@ function poseMech() {
   const low = pivotY + Math.min(-1.65, parts.guardYt * Math.cos(th) - 1.65);
   const mm = Math.round(low * 10);
   const el = $('clear');
-  el.textContent = mm > 5 ? `Folga da grade até o chão: ${mm} mm` : `Atenção: a grade encosta no chão (${mm} mm). Suba a cama antes de descer a grade.`;
+  el.textContent = mm > 5 ? (L() ? `Garde au sol de la barrière : ${mm} mm` : `Folga da grade até o chão: ${mm} mm`)
+    : (L() ? `Attention : la barrière touche le sol (${mm} mm). Montez le lit avant de descendre la barrière.` : `Atenção: a grade encosta no chão (${mm} mm). Suba a cama antes de descer a grade.`);
   el.style.color = mm > 5 ? '' : 'var(--acc)';
   el.style.fontWeight = mm > 5 ? '' : '600';
 }
@@ -938,7 +957,9 @@ function actuator(tube, rod, from, to) {
 // ---------- interface ----------
 const $ = id => document.getElementById(id);
 const PRESETS = [['Plano', 0, 0, 300], ['Leitura', 50, 10, 300], ['TV', 38, 22, 300], ['Relax', 25, 30, 300], ['Alta', 0, 0, 450]];
-$('presets').innerHTML = PRESETS.map(([n], i) => `<button data-i="${i}">${n}</button>`).join('');
+const PRESET_FR = ['À plat', 'Lecture', 'TV', 'Détente', 'Haut'];
+const drawPresets = () => { $('presets').innerHTML = PRESETS.map(([n], i) => `<button data-i="${i}">${L() ? PRESET_FR[i] : n}</button>`).join(''); };
+drawPresets();
 function setTarget(h, l, z = state.lift) {
   state.head = h; state.legs = l; state.lift = z;
   $('head').value = h; $('legs').value = l; $('lift').value = z;
@@ -963,12 +984,13 @@ $('gDown').addEventListener('click', () => { stopDemo(); setGuard(180); });
 function setCover(v) {
   state.cover = v; const mm = Math.round(v * 300);
   $('cover').value = mm;
-  $('coverOut').textContent = mm ? `${mm} mm · aberta` : '0 mm · fechada';
-  $('coverBtn').textContent = v ? 'Fechar a capa das engrenagens' : 'Afastar a capa das engrenagens';
+  $('coverOut').textContent = mm ? `${mm} mm · ${['aberta', 'ouvert'][L()]}` : `0 mm · ${['fechada', 'fermé'][L()]}`;
+  $('coverBtn').textContent = v ? ['Fechar a capa das engrenagens', 'Refermer le carter des engrenages'][L()] : ['Afastar a capa das engrenagens', 'Écarter le carter des engrenages'][L()];
   $('coverBtn').classList.toggle('on', !!v); save();
 }
 $('cover').addEventListener('input', e => { setCover(+e.target.value / 300); cur.cover = state.cover; pose(); });  // deslizante: acompanha o dedo
 $('coverBtn').addEventListener('click', () => setCover(state.cover ? 0 : 1));
+$('fold').addEventListener('click', () => { const a = document.querySelector('aside'), m = a.classList.toggle('min'); $('fold').textContent = m ? '▴' : '▾'; $('fold').setAttribute('aria-expanded', !m); });
 $('mechView').addEventListener('click', () => { controls.target.set(122, 32, 32); camera.position.set(215, 55, 95); });
 $('cols').addEventListener('change', e => { state.colors = e.target.checked; applyColors(); save(); });
 $('mat').addEventListener('change', e => { state.showMat = e.target.checked; pose(); save(); });
@@ -984,6 +1006,41 @@ let demo = false, demoWait = 0;                  // demonstração: grade sobe e
 $('motor').addEventListener('click', () => { demo = !demo; demoWait = 0; $('motor').classList.toggle('on', demo); if (demo) setGuard(state.guard < 90 ? 180 : 0); });
 
 function save() { window.claude?.hot?.snapshot?.(() => ({ ...state })); }
+
+// ---------- idioma PT / FR ----------
+const I18N = {
+  load: ['Carregando modelo 3D…', 'Chargement du modèle 3D…'],
+  title: ['Cama articulada motorizada', 'Lit articulé motorisé'],
+  intro: ['Base em metalon 40×20, estrado de ripas, motor duplo e colchão. Arraste para girar em qualquer ângulo, role para aproximar no ponto do mouse, botão direito para mover.',
+          'Cadre en tube 40×20, sommier à lattes, moteur double et matelas. Faites glisser pour tourner dans tous les sens, molette pour zoomer vers la souris, clic droit pour déplacer.'],
+  head: ['Cabeceira', 'Dossier'],
+  legs: ['Pés', 'Pieds'],
+  lift: ['Altura da base', 'Hauteur du cadre'],
+  guard: ['Grade lateral (giro)', 'Barrière latérale (rotation)'],
+  gUp: ['▲ Grade em cima (12 h)', '▲ Barrière en haut (12 h)'],
+  gDown: ['▼ Grade embaixo (6 h)', '▼ Barrière en bas (6 h)'],
+  mechView: ['Ver mecanismo', 'Voir le mécanisme'],
+  cover: ['Capa das engrenagens (afastar)', 'Carter des engrenages (écarter)'],
+  motor: ['▲▼ Demonstrar motor da grade (180°)', '▲▼ Démonstration du moteur de la barrière (180°)'],
+  mat: ['Mostrar colchão', 'Afficher le matelas'],
+  cols: ['Cores por peça (cama em cinza, grade em inox)', 'Couleurs par pièce (lit en gris, barrière en inox)'],
+  info1: ['Grade lateral em tubo redondo Ø33 mm, 1400 × 380 mm fora a fora, começando 100 mm acima do metalon, rente aos pés. Proteção nos pés: chapa lisa de inox em U: 890 × 120 mm na frente e abas de 150 mm nas laterais com corte em ângulo, afastada 20 mm, com reforço dobrado no topo, presa no metalon. Medida fixa: 890 × 2000 mm por fora, metalon 40×20. Topo da base sobe de 300 a 450 mm do chão pelo controle.',
+          'Barrière latérale en tube rond Ø 33 mm, 1400 × 380 mm hors tout, commençant 100 mm au-dessus du cadre, à fleur du pied du lit. Protection au pied : tôle inox lisse en U, 890 × 120 mm en façade et retours de 150 mm sur les côtés avec coupe en biais, écartée de 20 mm, renfort plié en haut, fixée au cadre. Dimensions fixes : 890 × 2000 mm hors tout, tube 40×20. Le dessus du cadre monte de 300 à 450 mm du sol par la télécommande.'],
+  info2: ['Mecanismo nos pés: atuador LINAK 12 V 750 N (curso 100 mm) puxa a corrente ISO 083 (1/2", 68 elos) por 4 pinhões (15, 9, 12, 12 dentes); o pinhão de 15 dentes gira o eixo da grade 180°.',
+          'Mécanisme au pied du lit : un vérin LINAK 12 V 750 N (course 100 mm) tire la chaîne ISO 083 (1/2", 68 maillons) sur 4 pignons (15, 9, 12, 12 dents) ; le pignon de 15 dents fait tourner l’axe de la barrière de 180°.']
+};
+function applyLang() {
+  const i = L();
+  document.documentElement.lang = i ? 'fr' : 'pt-BR';
+  document.title = I18N.title[i];
+  document.querySelectorAll('[data-t]').forEach(e => { const t = I18N[e.dataset.t]; if (t) e.textContent = t[i]; });
+  document.querySelectorAll('[data-lang]').forEach(b => { const on = b.dataset.lang === state.lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  drawPresets(); setCover(state.cover); applyColors(); poseMech();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  state.lang = b.dataset.lang; try { localStorage.setItem('lang', state.lang); } catch (e) {}
+  applyLang(); save();
+}));
 
 function resize() {
   const w = view.clientWidth, h = view.clientHeight;
@@ -1015,6 +1072,9 @@ function start(d = {}) {
   build(state.width);
   setTarget(state.head, state.legs, state.lift);
   setGuard(state.guard); setCover(state.cover);
+  const ql = new URLSearchParams(location.search).get('lang'); let sl = null; try { sl = localStorage.getItem('lang'); } catch (e) {}
+  if (ql === 'fr' || ql === 'pt') state.lang = ql; else if (sl === 'fr' || sl === 'pt') state.lang = sl;
+  applyLang();
   resize();
   $('load').remove();
   requestAnimationFrame(tick);
