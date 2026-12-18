@@ -487,31 +487,46 @@ def perim(Cs, off):
     pts, _ = belt([dict(c=q['c'], r=q['r'] - off * q['d'], d=q['d']) for q in Cs], 0.002)
     return sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1)) + math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1])
 # =========================================================================== PLAN 04 — BARRIÈRE
+def offset_line(pts, d):
+    """décalage d'une polyligne (joints en onglet), d > 0 à gauche du sens de parcours"""
+    out = []
+    for k, (x, y) in enumerate(pts):
+        ns = []
+        for a_, b_ in ((pts[k - 1], pts[k]) if k > 0 else (None, None), (pts[k], pts[k + 1]) if k < len(pts) - 1 else (None, None)):
+            if a_ is None: continue
+            dx, dy = b_[0] - a_[0], b_[1] - a_[1]; n_ = math.hypot(dx, dy); ns.append((-dy / n_, dx / n_))
+        nx = sum(n[0] for n in ns); ny = sum(n[1] for n in ns); m_ = math.hypot(nx, ny); nx, ny = nx / m_, ny / m_
+        cosh = nx * ns[0][0] + ny * ns[0][1]
+        out.append((x + nx * d / cosh, y + ny * d / cosh))
+    return out
+
+# géométrie du cadre en gomos (mm, axe du poteau gauche = 0, axe du tube du bas = 0)
+GP, GYt, GR, Gr = 1367, 347, 80, 16.5
+GA = GR * (1 - math.tan(math.pi / 8))            # 46,86: du coin théorique à la coupe
+GK = Gr * 2 * math.tan(math.pi / 8)               # 13,67: écart côté long / côté court pour 2 coupes à 22,5°
+GPTS = [(0, 0), (0, GYt - GA), (GA, GYt), (GP - GA, GYt), (GP, GYt - GA), (GP, 0)]
+G_POST = (GYt - GA + GK / 2, GYt - GA - GK / 2)     # 307,0 / 293,3
+G_GOMO = (GA * math.sqrt(2) + GK, GA * math.sqrt(2) - GK)
+G_TOP = (GP - 2 * GA + GK, GP - 2 * GA - GK)
+
+def f1(v): return ('%.1f' % v).replace('.', ',')
+
 def plan04():
     W, H = A3; s = 0.2
     frame(A3, 'Barrière tube Ø33', 'BM-04', '1:5', 'Tube inox 1.4301 Ø33 × 2', 'Brossé / poli', '≈ 5,6 kg', '1')
-    # cotes réelles
-    P = 1367; Yt = 347; R = 80; r = 16.5; ax0, ax1 = -57, 1367 + 53.75   # axe: depuis l'axe du poteau gauche
-    V = View(55, 120, s)
-    # axe (tube du bas) : rectangle
+    P, Yt, r = GP, GYt, Gr; ax0, ax1 = -57, 1367 + 53.75   # axe: depuis l'axe du poteau gauche
+    V = View(55, 105, s)
     poly([V(ax0, -r), V(ax1, -r), V(ax1, r), V(ax0, r)], THICK)
     axis(*V(ax0 - 15, 0), *V(ax1 + 15, 0))
-    # cadre en U (tube cintré) : contours intérieur/extérieur
-    def U(off):
-        pts = []
-        for y in [r, Yt - R]: pts.append((-off, y))
-        for k in range(21):
-            a = math.pi - k / 20 * math.pi / 2; pts.append((R + (R + off) * math.cos(a), Yt - R + (R + off) * math.sin(a)))
-        for k in range(21):
-            a = math.pi / 2 - k / 20 * math.pi / 2; pts.append((P - R + (R + off) * math.cos(a), Yt - R + (R + off) * math.sin(a)))
-        pts.append((P + off, r)); return pts
-    for off in (r, -r):
-        poly([V(*q) for q in U(off)], THICK, close=False)
+    # cadre en gomos: contours extérieur / intérieur, traits de coupe aux joints
+    outer = offset_line(GPTS, -r); inner = offset_line(GPTS, r)   # parcours gauche→droite: gauche = intérieur
+    for o in (outer, inner):
+        o[0] = (o[0][0], r); o[-1] = (o[-1][0], r)
+        poly([V(*q) for q in o], THICK, close=False)
+    for k in range(1, 5): L(*V(*outer[k]), *V(*inner[k]), MED)
+    poly([V(*q) for q in GPTS], THIN, close=False, dash=[6, 1.2, 1, 1.2])
     for yy in (Yt / 3, Yt * 2 / 3):
         poly([V(r, yy - r), V(P - r, yy - r), V(P - r, yy + r), V(r, yy + r)], THICK)
-    # axes de tubes
-    axis(*V(0, -25), *V(0, Yt + 25)); axis(*V(P, -25), *V(P, Yt + 25))
-    axis(*V(-20, Yt), *V(P + 20, Yt))
     # cotes
     dimH(V(-r, 0)[0], V(P + r, 0)[0], V(0, Yt + r)[1], V(0, Yt + r)[1] + 12, '1400 hors tout')
     dimH(V(0, 0)[0], V(P, 0)[0], V(0, Yt)[1], V(0, Yt + r)[1] + 5, '1367 (axes des poteaux)')
@@ -523,31 +538,101 @@ def plan04():
     dimH(V(ax0, 0)[0], V(ax1, 0)[0], V(0, -r)[1], V(0, -r)[1] - 14, '1478 (axe, tube du bas)')
     dimH(V(ax0, 0)[0], V(0, 0)[0], V(0, -r)[1], V(0, -r)[1] - 6, '57')
     dimH(V(P, 0)[0], V(ax1, 0)[0], V(0, -r)[1], V(0, -r)[1] - 6, '53,75')
-    rad(V, R, Yt - R, R, 2.36, 'R80 (axe du tube)', 12)
-    rad(V, P - R, Yt - R, R, 0.78, 'R80 (axe du tube) — 90°', 12)
+    leader(*V(P - GA / 2, Yt - GA / 2), *V(P - 160, Yt - 120), 'gomo 22,5° (voir détail B)', 2.0)
     text(*V(-57, -60), 'côté TÊTE (support BM-05)', 2.2, 'l'); text(*V(1420, -60), 'côté PIEDS (mécanisme)', 2.2, 'r')
+    # ---- DÉTAIL B: coin en gomos, éch. 1:2
+    B = View(40, 80, 0.5)
+    text(26, 281, 'DÉTAIL B — coin en gomos (éch. 1:2)', 2.6, 'l', bold=True)
+    cpts = [(0, 260), (0, Yt - GA), (GA, Yt), (125, Yt)]
+    oc = offset_line(cpts, -r); ic = offset_line(cpts, r)
+    for o in (oc, ic): poly([B(*q) for q in o], THICK, close=False)
+    for k in (1, 2): L(*B(*oc[k]), *B(*ic[k]), MED)
+    poly([B(*q) for q in cpts], THIN, close=False, dash=[4, 1, 0.8, 1])
+    L(*B(0, Yt - GA), *B(0, Yt), THIN); L(*B(0, Yt), *B(GA, Yt), THIN)       # coin théorique
+    text(*B(-6, Yt + 4), 'coin théorique', 1.6, 'r')
+    dimH(B(0, 0)[0], B(GA, 0)[0], B(0, Yt + r)[1], B(0, Yt + r)[1] + 6, '46,9')
+    dimV(B(0, Yt - GA)[1], B(0, Yt)[1], B(-r, 0)[0], B(-r, 0)[0] - 6, '46,9')
+    dim(B(0, Yt - GA), B(GA, Yt), -7, '66,3 (axe)', 1.9)
+    dim(B(*ic[1]), B(*ic[2]), 6, ('%.1f' % G_GOMO[0]).replace('.', ','), 1.9)
+    leader(*B((oc[1][0] + oc[2][0]) / 2, (oc[1][1] + oc[2][1]) / 2), *B(70, Yt - 50), ('côté court %.1f' % G_GOMO[1]).replace('.', ','), 1.9)
+    leader(*B(*ic[1]), *B(40, Yt - 80), 'joint à 22,5°', 1.9)
+    text(118, 229, 'Détail B: les 2 coupes du gomo sont inclinées en sens opposé (trapèze).', 1.8, 'l')
+    text(118, 225.5, 'Soudure tout autour puis meulée et arrondie à l\'extérieur.', 1.8, 'l')
+    # ---- liste de débit
+    table(118, 277, ['Rep.', 'Pièce', 'Qté', 'Côté long', 'Côté court', 'Bouts'], [
+        ('4a', 'Poteau', '2', f1(G_POST[0]), f1(G_POST[1]), '22,5° haut / gueule Ø33 bas'),
+        ('4b', 'Gomo de coin', '4', f1(G_GOMO[0]), f1(G_GOMO[1]), '2 × 22,5° (trapèze)'),
+        ('4c', 'Traverse haute', '1', f1(G_TOP[0]), f1(G_TOP[1]), '2 × 22,5° (trapèze)'),
+        ('4d', 'Traverse milieu', '2', '1334', '1334', 'gueule Ø33 aux 2 bouts'),
+        ('4e', 'Axe (tube du bas)', '1', '1478', '1478', 'droit, détail C'),
+    ], [9, 32, 9, 18, 18, 52], rh=5.0, size=1.8, title='LISTE DE DÉBIT — tube inox Ø33 × 2 (cotes avant soudure)')
+    text(118, 241, 'Côté long = génératrice extérieure du cadre. Poteau: côté long mesuré depuis', 1.8, 'l')
+    text(118, 237.5, 'le bout droit, AVANT la gueule de loup (profondeur 16,5). Total ≈ 6,0 m de tube.', 1.8, 'l')
+    text(118, 234, 'Gabarits 1:1 à enrouler sur le tube: feuille BM-04/G.', 1.8, 'l', bold=True)
     # détail bout côté mécanisme
-    dx, dy, ds = 330, 238, 1.5
+    dx, dy, ds = 330, 240, 1.5
     D = View(dx, dy, ds)
-    text(dx - 60, dy + 30, 'DÉTAIL C — bout côté pieds (éch. 1:1,5)', 2.6, 'l', bold=True)
+    text(270, 281, 'DÉTAIL C — bout côté pieds (1:1,5)', 2.6, 'l', bold=True)
     poly([D(-40, -16.5), D(0, -16.5), D(0, 16.5), D(-40, 16.5)], THICK, close=False)
     poly([D(-40, -14.5), D(0, -14.5)], THIN, close=False, dash=[1.5, 1]); poly([D(-40, 14.5), D(0, 14.5)], THIN, close=False, dash=[1.5, 1])
     axis(*D(-45, 0), *D(8, 0))
-    circ(*D(-6, 16.5 - 2.5), 0); L(*D(-6, 12), *D(-6, 21), MED); L(*D(-9, 16.5), *D(-3, 16.5), MED)
-    dimH(D(-6, 0)[0], D(0, 0)[0], D(0, 16.5)[1], D(0, 16.5)[1] + 8, '6')
-    leader(*D(-6, 16.5), *D(-38, 26), '2 × M6 à 90° (écrous à souder)', 2.0)
+    L(*D(-6, -12), *D(-6, -21), MED); L(*D(-9, -16.5), *D(-3, -16.5), MED)
+    dimH(D(-6, 0)[0], D(0, 0)[0], D(0, -16.5)[1], D(0, -16.5)[1] - 8, '6')
+    leader(*D(-6, -16.5), *D(14, -28), '2 × M6 à 90° (écrous à souder)', 2.0)
     dimV(D(0, -16.5)[1], D(0, 16.5)[1], D(0, 0)[0], D(0, 0)[0] + 9, 'Ø33')
-    text(dx - 60, dy - 32, 'Le moyeu Ø29 du pignon 15 dents entre de 11,5 mm', 2.0, 'l')
-    text(dx - 60, dy - 36, 'dans le tube (alésage intérieur Ø29 — à vérifier).', 2.0, 'l')
+    text(352, 232, 'Moyeu Ø29 du pignon 15 dents:', 1.9, 'l')
+    text(352, 228.5, 'entre de 11,5 mm dans le tube', 1.9, 'l')
+    text(352, 225, '(Ø int. 29 — à vérifier).', 1.9, 'l')
     note_block(20, 72, [
-        'Cadre: 1 tube cintré en U (2 poteaux + traverse du haut), rayon de cintrage R80 à l\'axe, 2 coudes à 90°.',
-        'Longueur développée du cadre (fibre neutre): 2 × 267 + 2 × 125,7 + 1207 = 1992 mm (vérifier sur cintreuse).',
+        'Cadre SANS cintrage: 2 poteaux + 4 gomos + 1 traverse haute, coupés à 22,5° et soudés (2 plis de 45° par coin).',
+        'Le coin en gomos remplace le R80: retraits de 46,9 depuis le coin théorique, gomo 66,3 à l\'axe. Hors tout inchangé.',
         '2 traverses Ø33 entre poteaux: longueur 1334 entre faces, extrémités profilées (gueule de loup Ø33).',
         'Axe = tube du bas Ø33 × 2, longueur 1478; les poteaux sont soudés dessus (gueule de loup Ø33).',
+        'Assembler à plat sur un marbre / table, pointer, contrôler les diagonales, puis souder. Meuler toutes les soudures.',
         'Côté tête: le bout de l\'axe entre dans le fourreau tamponné du support (BM-05), arrêt 2 mm avant la tampon.',
-        'Côté pieds: l\'axe traverse le fourreau de la platine (bague nylon), se termine 6 mm après le fourreau.',
-        'Poteau côté pieds à 10 mm de la tôle de pied; axe à 5 mm du metalon 40 × 20.',
+        'Côté pieds: l\'axe traverse le fourreau de la platine (bague nylon). Poteau à 10 mm de la tôle; axe à 5 mm du metalon.',
     ], 2.1, 'REMARQUES')
+    endpage()
+
+def plan04g():
+    W, H = A4
+    frame(A4, 'Gabarits tube Ø33', 'BM-04/G', '1:1', 'papier — à enrouler', '—', '—')
+    C_ = math.pi * 33; x0 = 25
+    def strip(y0, hh, f, title, keep, lab):
+        text(x0, y0 + hh + 9, title, 2.6, 'l', bold=True)
+        poly([(x0, y0), (x0 + C_, y0), (x0 + C_, y0 + hh), (x0, y0 + hh)], THIN)
+        poly([(x0 + C_, y0), (x0 + C_ + 10, y0), (x0 + C_ + 10, y0 + hh), (x0 + C_, y0 + hh)], THIN, dash=[1.5, 1])
+        text(x0 + C_ + 5, y0 + hh / 2, 'coller ici', 1.6, 'c', 90)
+        pts = [(x0 + C_ * k / 200, f(2 * math.pi * k / 200)) for k in range(201)]
+        poly(pts, 0.6, close=False)
+        for k in range(9):
+            xx = x0 + C_ * k / 8; L(xx, y0, xx, y0 + hh, THIN)
+            text(xx, y0 - 3.5, '%d°' % (45 * k), 1.6)
+        for xx, t in lab: text(x0 + C_ * xx, y0 + hh + 2, t, 1.7, 'c', bold=True)
+        text(x0 + C_ / 2, y0 + 3, keep, 1.8)
+    # 1) coupe à 22,5°
+    A_ = 16.5 * math.tan(math.pi / 8)
+    strip(135, 36, lambda a: 135 + 18 + A_ * math.cos(a), '1 — Coupe à 22,5° (poteaux, gomos, traverse haute)',
+          'TUBE (garder) — chute au-dessus du trait', [(0, 'EXT. (long)'), (0.5, 'INT. (court)'), (1, 'EXT.')])
+    dimV(135 + 18 - A_, 135 + 18 + A_, x0 + C_ + 10, x0 + C_ + 18, '13,7')
+    # 2) gueule de loup Ø33 sur Ø33
+    strip(62, 36, lambda a: 62 + 30 - 16.5 * (1 - abs(math.cos(a))), '2 — Gueule de loup Ø33 sur Ø33 (bas des poteaux, traverses du milieu)',
+          'TUBE (garder) — enlever sous le trait', [(0, 'plan du cadre'), (0.5, 'plan du cadre'), (1, '')])
+    dimV(62 + 13.5, 62 + 30, x0 + C_ + 10, x0 + C_ + 18, '16,5')
+    # contrôle d'échelle
+    L(160, 190, 260, 190, 0.5); L(160, 188, 160, 192, 0.5); L(260, 188, 260, 192, 0.5)
+    text(210, 192, 'doit mesurer 100 mm (imprimer à 100 %)', 1.8)
+    note_block(160, 175, [
+        'Développement = périmètre extérieur Ø33: 103,7 mm.',
+        'Découper la bande, l\'enrouler serrée sur le tube,',
+        'coller sur la languette, tracer au feutre le long du trait.',
+        'Coupe 22,5°: aligner 0° (EXT.) sur la génératrice',
+        'extérieure du cadre. Pour un gomo / la traverse haute,',
+        'les 2 coupes ont le côté long du même côté (trapèze).',
+        'Gueule de loup: 0° et 180° dans le plan du cadre;',
+        'couper à la meuleuse un peu à l\'extérieur du trait,',
+        'finir à la lime ronde en présentant sur le tube.',
+    ], 1.9, 'MODE D\'EMPLOI')
     endpage()
 
 # =========================================================================== PLAN 05 — SUPPORT CÔTÉ TÊTE
@@ -700,11 +785,11 @@ def plan07():
 def ntiles(Cs):
     pts, _ = belt(Cs, 0.05); xs_ = [p[0] for p in pts]; ys_ = [p[1] for p in pts]
     _, _, nx, ny = gab_tiles((min(xs_), min(ys_), max(xs_), max(ys_))); return nx * ny
-TOTAL[0] = 9 + ntiles(PLATINE) + ntiles(CARTER)
+TOTAL[0] = 10 + ntiles(PLATINE) + ntiles(CARTER)
 plan01(); plan02(); plan02b()
 gabarit(PLs, [h[:3] for h in PL_HOLES], PL_SLOT, 'Platine ép. 6', 'BM-02/G', contour_info(PLs)[3], CTRp, CAonPL)
 plan03(); Lmid = plan03b()
 gabarit(CAs, [h[:3] for h in CA_HOLES], None, 'Carter face ép. 1,5', 'BM-03/G', contour_info(CAs)[3], CTRc)
-plan04(); plan05(); plan06(); plan07()
+plan04(); plan04g(); plan05(); plan06(); plan07()
 c.save()
 print('ok', OUT, 'bande carter L = %.1f' % Lmid)
