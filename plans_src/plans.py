@@ -175,9 +175,9 @@ BOM = [  # rep, qté, désignation, matière / référence, plan
     ('6', '2', 'Bague nylon Ø38 × Ø33 × 25', 'PA6 / POM', 'BM-06'),
     ('7', '1', 'Support côté tête (oreille + patte)', 'Inox ép. 6', 'BM-05'),
     ('8', '1', 'Pignon 15 dents chaîne 083, moyeu tourné', 'Kramp SE1231615', 'BM-07'),
-    ('9', '2', 'Pignon 12 dents chaîne 083, alésé Ø14', 'Kramp SE1231612', 'BM-07'),
-    ('10', '1', 'Pignon 9 dents chaîne 083, alésé Ø14', 'Kramp SE1231609', 'BM-07'),
-    ('11', '3', 'Bague bronze Ø14 × Ø10 (2× L16, 1× L14)', 'CuSn', 'BM-06'),
+    ('9', '2', 'Pignon 12 dents chaîne 083, alésé Ø12 H7', 'Kramp SE1231612', 'BM-07'),
+    ('10', '1', 'Pignon 9 dents chaîne 083, alésé Ø12 H7', 'Kramp SE1231609', 'BM-07'),
+    ('11', '3', 'Bague Ø12 × Ø10 × 10 (achetée)', 'Kramp ZB101210BDA', 'BM-07'),
     ('12', '3', 'Axe pignon Ø10 (2 soudés, 1 tendeur)', 'Acier C45', 'BM-06'),
     ('13', '1', 'Chaîne ISO 083 (1/2" × 3/16"), 68 maillons', 'Standard', '—'),
     ('14', '1', 'Vérin LINAK 12 V 750 N, course 100', 'LINAK', '—'),
@@ -216,7 +216,7 @@ def plan01():
         'Chaîne: 68 maillons, attache rapide. Tension par le pignon 12 dents tendeur (rainure 24 mm).',
         'Plan de la chaîne à 29,5 mm de l\'arrière de la platine (≤ 20 mm du devant de la platine au bord de la chaîne).',
         'Le moyeu du pignon 15 dents est tourné Ø29 et entre dans le tube Ø33 × 2 de l\'axe; 2 vis sans tête M6 à 90°.',
-        'Pignons libres 12 et 9 dents: alésés Ø14 H7, bague bronze Ø14 × Ø10 sur axe Ø10.',
+        'Pignons libres 12 et 9 dents: alésés Ø12 H7, bague Kramp Ø12 × Ø10 × 10 sur axe Ø10.',
         'Carter: jeu ≥ 5 mm partout avec chaîne, pignons, vérin et entretoises; démontable par 5 vis M6.',
     ], 2.1, 'PRINCIPE / MONTAGE')
     endpage()
@@ -626,8 +626,8 @@ def plan06():
               ['ajustée dans Ø38, glissante sur Ø33', 'à confirmer: tube réel Ø33,7?'])
     tube_part(165, 172, 38.5, 10, 0, 'Rep. 3 — Entretoise', '5 pièces', 'inox Ø10',
               ['taraudage M6 × 12 aux 2 bouts', 'faces parallèles, L = 38,5 ±0,1'])
-    tube_part(20, 108, 16, 14, 10, 'Rep. 11 — Bague bronze', '2 × L16 + 1 × L14', 'bronze CuSn',
-              ['Ø14 p6 (emmanchée dans le pignon)', 'Ø10 H8 intérieur'])
+    tube_part(20, 108, 10, 12, 10, 'Rep. 11 — Bague (achetée)', '3 pièces', 'Kramp ZB101210BDA',
+              ['acier + couche glissante, ne pas usiner', 'emmanchée côté denture (BM-07)'])
     tube_part(95, 108, 39, 10, 0, 'Rep. 12 — Axe pignon (soudé)', '2 pièces', 'acier C45 Ø10 h7',
               ['6 mm dans la platine (H7/p6) + soudure', 'bout fileté M10 × 10 (écrou bas)'])
     tube_part(170, 108, 55, 10, 0, 'Rep. 12b — Axe tendeur', '1 pièce', 'acier C45 Ø10 h7',
@@ -671,11 +671,16 @@ def plan07():
         V2 = View(175 + i * 55, 80, s * 0.8)
         poly([V2(0, -D2_ / 2), V2(tw, -D2_ / 2), V2(tw, D2_ / 2), V2(0, D2_ / 2)], THICK)
         poly([V2(tw, -D3_ / 2), V2(B_, -D3_ / 2), V2(B_, D3_ / 2), V2(tw, D3_ / 2)], THICK)
-        poly([V2(0, -7), V2(B_, -7)], THIN, close=False, dash=[1.5, 1]); poly([V2(0, 7), V2(B_, 7)], THIN, close=False, dash=[1.5, 1])
+        poly([V2(0, -6), V2(B_, -6)], THIN, close=False, dash=[1.5, 1]); poly([V2(0, 6), V2(B_, 6)], THIN, close=False, dash=[1.5, 1])
+        for sg in (-1, 1):   # bague 10 mm, rente à la face de la denture
+            poly([V2(0, sg * 5), V2(10, sg * 5), V2(10, sg * 6), V2(0, sg * 6)], THICK)
         axis(*V2(-5, 0), *V2(B_ + 6, 0))
-        dimV(V2(0, -7)[1], V2(0, 7)[1], V2(B_, 0)[0], V2(B_, 0)[0] + 8, 'Ø14 H7')
+        dimV(V2(0, -6)[1], V2(0, 6)[1], V2(B_, 0)[0], V2(B_, 0)[0] + 8, 'Ø12 H7')
+        dimH(V2(0, 0)[0], V2(10, 0)[0], V2(0, -D2_ / 2)[1], V2(0, -D2_ / 2)[1] - 5, '10')
         text(V2(0, 0)[0] - 8, V2(0, D2_ / 2)[1] + 3, ('12 dents' if i == 0 else '9 dents') + ' — B = %d' % B_, 1.9, 'l')
-    text(20, 84, 'Pignons libres: alésage Ø14 H7 pour bague bronze Ø14 × Ø10 (rep. 11).', 1.9, 'l')
+    text(20, 84, 'Pignons libres: alésage Ø12 H7 traversant. 1 bague Kramp ZB101210BDA (rep. 11)', 1.9, 'l')
+    text(20, 80.5, 'emmanchée à la presse, rentrée de 0 à 0,5 mm côté denture (où tire la chaîne).', 1.9, 'l')
+    text(20, 77, 'Ne pas aléser ni poncer la bague après emmanchement. Mesurer B réel des pignons.', 1.9, 'l')
     # chape
     text(165, 186, 'Rep. 15 — Chape de vérin, ép. 4 — 2 pièces', 2.4, 'l', bold=True)
     C_ = View(190, 140, 1.5)
@@ -688,8 +693,8 @@ def plan07():
     dimV(C_(0, 0)[1], C_(0, 24)[1], C_(16, 0)[0], C_(16, 0)[0] + 8, '24')
     rad(C_, 8, 16, 8, 0.7, 'R8', 8)
     leader(*C_(8 + 3.6, 15 - 3.6), *C_(30, 0), 'Ø10,2 (axe du vérin — à vérifier)', 1.9)
-    text(20, 78, 'Chapes: soudées sur la platine, écartement intérieur 32 mm', 1.9, 'l')
-    text(20, 74.5, '(adapter à l\'œil arrière du vérin LINAK).', 1.9, 'l')
+    text(20, 66, 'Chapes: soudées sur la platine, écartement intérieur 32 mm', 1.9, 'l')
+    text(20, 62.5, '(adapter à l\'œil arrière du vérin LINAK).', 1.9, 'l')
     endpage()
 
 def ntiles(Cs):
