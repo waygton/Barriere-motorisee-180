@@ -217,7 +217,7 @@ def plan01():
         'Plan de la chaîne à 29,5 mm de l\'arrière de la platine (≤ 20 mm du devant de la platine au bord de la chaîne).',
         'Le moyeu du pignon 15 dents est tourné Ø29 et entre dans le tube Ø33 × 2 de l\'axe; 2 vis sans tête M6 à 90°.',
         'Pignons libres 12 et 9 dents: alésés Ø12 H7, bague Kramp Ø12 × Ø10 × 10 sur axe Ø10.',
-        'Carter: jeu 10 mm autour de la chaîne, ≥ 5 mm avec pignons et vérin; dépasse de 5 mm la platine tout autour; 5 vis M6.',
+        'Carter: jeu ≥ 5 mm par dedans (chaîne, pignons, vérin); 5 mm en retrait du bord de la platine tout autour; 5 vis M6.',
     ], 2.1, 'PRINCIPE / MONTAGE')
     endpage()
 
@@ -322,8 +322,8 @@ def gabarit(Cs, holes, slot, title, plan, P, ctr, dash_outline=None):
 
 # =========================================================================== PLAN 02 / 03 — traçage depuis le coin d'une tôle rectangulaire
 def shiftC(Cs, ox, oy): return [dict(c=(q['c'][0] + ox, q['c'][1] + oy), r=q['r'], d=q['d']) for q in Cs]
-PO = (43, 95)     # platine: coin bas-gauche de la tôle brute 368 × 298
-CO = (48, 100)    # carter : coin bas-gauche de la tôle brute 378 × 308
+PO = (48, 105)    # platine: coin bas-gauche de la tôle brute 383 × 313
+CO = (43, 100)    # carter : coin bas-gauche de la tôle brute 373 × 303
 PLs = shiftC(PLATINE, *PO); CAs = shiftC(CARTER, *CO); CAonPL = shiftC(CARTER, *PO)
 PL_HOLES = [(0 + PO[0], 160 + PO[1], 21.25, 'Ø42,5', 'fourreau Ø42 traversant, soudé'), (0 + PO[0], 0 + PO[1], 5, 'Ø10 H7', 'axe pignon 12 dents'),
             (10 + PO[0], 65 + PO[1], 5, 'Ø10 H7', 'axe pignon 9 dents')] + [(x + PO[0], y + PO[1], 3.25, 'Ø6,5', 'vis M6 + entretoise') for x, y in PINS]
@@ -386,19 +386,19 @@ def trace_sheet(fmt_title, plan, mat, masse, Cs, holes, slot, Wb, Hb, tagdirs, c
     table(tx2, ty, ['Point', 'X', 'Y'], [('P%d' % (k + 1), f1(x), f1(y)) for k, (x, y) in enumerate(P)], [16, 18, 18], title='3 — POINTS DE RACCORD')
     return y2, P
 def plan02():
-    yb, P = trace_sheet('Platine du mécanisme', 'BM-02', 'Acier S235 ép. 6 (ou inox)', '≈ 2,4 kg', PLs, PL_HOLES, PL_SLOT, 368, 298,
+    yb, P = trace_sheet('Platine du mécanisme', 'BM-02', 'Acier S235 ép. 6 (ou inox)', '≈ 2,8 kg', PLs, PL_HOLES, PL_SLOT, 383, 313,
                         [(-8, 6), (-9, -6), (-9, 5), (6, 5), (6, 5), (6, 5), (6, 5), (-7, 5)], CTRp, extra=CAonPL,
                         chapes=[(310 + PO[0], -74 + PO[1]), (310 + PO[0], -38 + PO[1])])
     note_block(256, yb - 6, [
         'Mesures en mm depuis le COIN bas-gauche (0;0)',
-        'de la tôle rectangulaire 368 × 298 (trait mixte).',
-        '1. Couper la tôle à 368 × 298, bords d\'équerre.',
+        'de la tôle rectangulaire 383 × 313 (trait mixte).',
+        '1. Couper la tôle à 383 × 313, bords d\'équerre.',
         '2. Pointer les centres C1…C8 (X depuis le bord',
         '    gauche, Y depuis le bord bas).',
         '3. Pointer et percer les trous T1…T9; rainure T9:',
         '    2 trous Ø10,5 à X 233,25 et 246,75, scier entre.',
         '4. Tracer les rayons au compas depuis C1…C8.',
-        '    C8 = rayon CREUX R22,5 (centre hors pièce).',
+        '    C8 = rayon CREUX R15 (centre hors pièce).',
         '5. Relier les arcs par des droites (points P).',
         '6. Découper au trait fort, ébavurer.',
         'Trait mixte fin = contour du carter (BM-03).',
@@ -410,17 +410,17 @@ def plan02b():
     frame(A3, 'Platine — droites et arcs', 'BM-02/2', '—', 'Acier S235 ép. 6', '—', '—')
     pts, segs, arcs, P = contour_info(PLs)
     table(16, 276, ['Élém.', 'Type', 'De → à', 'Centre X ; Y', 'Rayon', 'Longueur', 'Angle'], elem_rows(arcs, P), [12, 22, 24, 26, 15, 17, 15],
-          title='ÉLÉMENTS DU CONTOUR (mesures depuis le coin 0;0 de la tôle 368 × 298)')
+          title='ÉLÉMENTS DU CONTOUR (mesures depuis le coin 0;0 de la tôle 383 × 313)')
     note_block(16, 140, [
         'Arc: "Angle" = ouverture de l\'arc. Droite: "Angle" = inclinaison par rapport au bord bas (X), sens anti-horaire.',
         '"Longueur" = longueur de l\'arc ou de la droite, pour contrôle au mètre ruban.',
         'Contrôles: chaque droite touche ses deux arcs sans faire d\'angle (raccord tangent).',
-        'Côtés de la tôle brute: le bas de la platine (de P8 à P9) est sur le bord Y = 0, le haut de l\'arc C1 touche Y = 298,',
-        'le côté gauche de l\'arc C1 touche X = 0 (en P2), le côté droit de l\'arc C5 touche X = 368.',
+        'Côtés de la tôle brute: le bas de la platine (de P8 à P9) est sur le bord Y = 0, le haut de l\'arc C1 touche Y = 313,',
+        'le côté gauche de l\'arc C1 touche X = 0 (en P2), le côté droit de l\'arc C5 touche X = 383.',
         'Tôle de pied inox existante: reporter et percer en face T4…T8 (Ø6,5), un trou Ø43 pour T1 et la rainure T9.',
     ], 2.1, 'REMARQUES')
     V = View(240, 138, 0.4)
-    poly([V(0, 0), V(368, 0), V(368, 298), V(0, 298)], THIN, dash=[6, 1.2, 1, 1.2])
+    poly([V(0, 0), V(383, 0), V(383, 313), V(0, 313)], THIN, dash=[6, 1.2, 1, 1.2])
     poly([V(*q) for q in pts], 0.35); point_labels(V, P, CTRp, 1.7)
     for a_i, a in enumerate(arcs):
         m_ = a['a0'] + a['sweep'] / 2; px, py = V(a['c'][0] + a['r'] * math.cos(m_), a['c'][1] + a['r'] * math.sin(m_))
@@ -430,15 +430,15 @@ def plan02b():
     for i in range(len(arcs)):
         q0, q1 = P[2 * i + 1], P[(2 * i + 2) % len(P)]
         mx, my = V((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2); text(mx, my + 1, 'D%d' % (i + 1), 1.7, bold=True, col=Color(.2, .4, .9))
-    text(240, 138 + 298 * 0.4 + 5, 'Repérage arcs A, droites D, points P (éch. 1:2,5)', 2.0, 'l', bold=True)
+    text(240, 138 + 313 * 0.4 + 5, 'Repérage arcs A, droites D, points P (éch. 1:2,5)', 2.0, 'l', bold=True)
     endpage()
 def plan03():
-    yb, P = trace_sheet('Carter de protection — face', 'BM-03', 'Inox 1.4301 ép. 1,5', '≈ 1,2 kg', CAs, CA_HOLES, None, 378, 308,
+    yb, P = trace_sheet('Carter de protection — face', 'BM-03', 'Inox 1.4301 ép. 1,5', '≈ 1,2 kg', CAs, CA_HOLES, None, 373, 303,
                         [(-7, 5), (6, 5), (6, 5), (6, 5), (-7, 5)], CTRc)
     note_block(256, yb - 6, [
         'Mesures en mm depuis le COIN bas-gauche (0;0)',
-        'de la tôle rectangulaire 378 × 308.',
-        '1. Couper la tôle à 378 × 308, bords d\'équerre.',
+        'de la tôle rectangulaire 373 × 303.',
+        '1. Couper la tôle à 373 × 303, bords d\'équerre.',
         '2. Pointer les centres C1…C8, puis les trous T1…T5.',
         '3. Tracer les rayons au compas; C8 = rayon CREUX.',
         '4. Relier les arcs par des droites (points P).',
@@ -452,7 +452,7 @@ def plan03b():
     frame(A3, 'Carter — droites, arcs, bande', 'BM-03/2', '—', 'Inox 1.4301 ép. 1,5', '—', '—')
     pts, segs, arcs, P = contour_info(CAs)
     table(16, 276, ['Élém.', 'Type', 'De → à', 'Centre X ; Y', 'Rayon', 'Longueur', 'Angle'], elem_rows(arcs, P), [12, 22, 24, 26, 15, 17, 15],
-          title='ÉLÉMENTS DU CONTOUR DE LA FACE (depuis le coin 0;0 de la tôle 378 × 308)')
+          title='ÉLÉMENTS DU CONTOUR DE LA FACE (depuis le coin 0;0 de la tôle 373 × 303)')
     mid = [dict(c=q['c'], r=q['r'] - 0.75 * q['d'], d=q['d']) for q in CAs]
     _, msegs = belt(mid, 0.005)
     rows = []; cum = 0
@@ -474,12 +474,12 @@ def plan03b():
         '6. Hauteur totale du carter 40 mm (bande 38,5 + face 1,5).',
     ], 2.1, 'MÉTHODE')
     V = View(300, 128, 0.27)
-    poly([V(0, 0), V(378, 0), V(378, 308), V(0, 308)], THIN, dash=[6, 1.2, 1, 1.2])
+    poly([V(0, 0), V(373, 0), V(373, 303), V(0, 303)], THIN, dash=[6, 1.2, 1, 1.2])
     poly([V(*q) for q in pts], 0.35); point_labels(V, P, CTRc, 1.7)
     for a_i, a in enumerate(arcs):
         m_ = a['a0'] + a['sweep'] / 2; px, py = V(a['c'][0] + a['r'] * math.cos(m_), a['c'][1] + a['r'] * math.sin(m_))
         text(px - 3 * math.cos(m_), py - 3 * math.sin(m_) - 0.6, 'A%d' % (a_i + 1), 1.6, bold=True)
-    text(285, 128 + 308 * 0.27 + 6, 'Repérage (éch. ≈ 1:4)', 2.0, 'l', bold=True)
+    text(285, 128 + 303 * 0.27 + 6, 'Repérage (éch. ≈ 1:4)', 2.0, 'l', bold=True)
     endpage()
     return cum
 

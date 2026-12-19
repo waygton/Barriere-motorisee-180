@@ -64,19 +64,19 @@ def parts(with_pins=True):
 
 def C(x, y, r, d=1, name=''): return dict(c=(x, y), r=r, d=d, name=name)
 
-# ---------- CARTER : jeu 10 mm autour de la chaîne, ≥ 5 mm ailleurs, + tôle 1,5 mm ----------
-CARTER = [C(0, 160, 48, 1, 'R48'),
-          C(0, 0, 41.5, 1, 'R41,5'),
+# ---------- CARTER : jeu 5 mm par dedans (chaîne, pignons, vérin) + tôle 1,5 mm ----------
+CARTER = [C(0, 160, 43, 1, 'R43'),
+          C(0, 0, 37, 1, 'R37'),
           C(44, -54, 18, 1, 'R18'),
           C(175, -84, 16, 1, 'R16'),
           C(314, -84, 16, 1, 'R16'),
           C(312, -41, 16, 1, 'R16'),
-          C(184, 0, 41.5, 1, 'R41,5'),
-          C(72, 73, 17.5, -1, 'R17,5 congé intérieur')]
+          C(184, 0, 37, 1, 'R37'),
+          C(72, 73, 20, -1, 'R20 congé intérieur')]
 
-# ---------- PLATINE 6 mm : contour du carter moins 5 mm (le carter dépasse de 5 mm tout autour) ----------
+# ---------- PLATINE 6 mm : contour du carter plus 5 mm (le carter est 5 mm en retrait tout autour) ----------
 def _lbl(r): return ('R%g' % r).replace('.', ',')
-PLATINE = [C(c['c'][0], c['c'][1], c['r'] - 5 * c['d'], c['d'], _lbl(c['r'] - 5 * c['d']) + (' congé intérieur' if c['d'] < 0 else '')) for c in CARTER]
+PLATINE = [C(c['c'][0], c['c'][1], c['r'] + 5 * c['d'], c['d'], _lbl(c['r'] + 5 * c['d']) + (' congé intérieur' if c['d'] < 0 else '')) for c in CARTER]
 
 if __name__ == '__main__':
     import sys
